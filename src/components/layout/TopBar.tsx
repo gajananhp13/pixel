@@ -1,12 +1,17 @@
 "use client";
 
-import { Bell, BellRing, Check, ChevronDown, ExternalLink, FolderGit2, GitBranch, LogIn, LogOut, PanelRightClose, PanelRightOpen, Plus, RefreshCw, Settings, Sparkles, User } from "lucide-react";
+import { Bell, BellRing, Briefcase, Check, ChevronDown, Clock, ExternalLink, Layers, LogOut, PanelRightClose, PanelRightOpen, Plus, RefreshCw, RotateCcw, Settings, Sparkles, User } from "lucide-react";
 import { useState } from "react";
 import { devName, repoShort, useWorkspace } from "@/data/workspace";
 import { useApp } from "@/store/appStore";
-import { focusEvent, setRepoScope, signIn, signOut, syncNow } from "@/runtime/actions";
+import { focusEvent, setRepoScope, signOut, syncNow } from "@/runtime/actions";
 import { eventManager } from "@/events/EventManager";
-import { Badge, GithubMark, IconButton, SEVERITY_TEXT, cx, timeAgo, useNow, EventIcon } from "@/components/ui/primitives";
+import { Badge, IconButton, SEVERITY_TEXT, cx, timeAgo, useNow, EventIcon } from "@/components/ui/primitives";
+import { BRAND } from "@/game/copy";
+import { useGame } from "@/game/store";
+import { formatClock } from "@/game/rules";
+import { dayPlan } from "@/game/data/missions";
+import { restartGame } from "@/game/runtime";
 import { MenuItem, Popover } from "@/components/ui/Popover";
 
 const LANG_COLORS: Record<string, string> = {
@@ -19,13 +24,14 @@ const LANG_COLORS: Record<string, string> = {
   Rust: "#dea584",
   Ruby: "#701516",
   "C#": "#178600",
+  "Excel VBA": "#217346",
   PHP: "#4f5d95",
   Kotlin: "#a97bff",
   Swift: "#f05138",
 };
 
 function Logo() {
-  const cells = ["#8b5cf6", "#22d3ee", "#f472b6", "#fbbf24", "#34d399", "#60a5fa", "#a78bfa", "#f87171", "#22d3ee"];
+  const cells = ["#fb923c", "#fbbf24", "#fb923c", "#f8fafc", "#a16207", "#f8fafc", "#22c55e", "#16a34a", "#22c55e"];
   return (
     <div className="grid h-8 w-8 grid-cols-3 gap-[2px] rounded-lg bg-ink-800 p-[5px] ring-1 ring-ink-600">
       {cells.map((c, i) => (
@@ -50,9 +56,9 @@ function RepoSelector() {
             open ? "border-brand-500/60 bg-ink-700" : "border-ink-700 bg-ink-850 hover:border-ink-500",
           )}
         >
-          <FolderGit2 className="h-4 w-4 text-ink-300" />
+          <Briefcase className="h-4 w-4 text-ink-300" />
           {ws.org ? <span className="hidden max-w-[140px] truncate text-ink-400 sm:inline">{ws.org} /</span> : null}
-          <span className="max-w-[160px] truncate font-medium text-ink-100">{current ? repoShort(current.id) : "All repositories"}</span>
+          <span className="max-w-[160px] truncate font-medium text-ink-100">{current ? repoShort(current.id) : "All projects"}</span>
           <ChevronDown className="h-4 w-4 text-ink-400" />
         </button>
       )}
@@ -61,7 +67,7 @@ function RepoSelector() {
       {(close) => (
         <div>
           <div className="px-2.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-400">
-            Repositories {ws.mode === "mock" ? "(mock)" : `(${ws.repos.length})`}
+            Client projects ({ws.repos.length})
           </div>
           <MenuItem
             active={repoId === "all"}
@@ -70,8 +76,8 @@ function RepoSelector() {
               close();
             }}
           >
-            <GitBranch className="h-4 w-4 text-ink-300" />
-            <span className="flex-1">All repositories</span>
+            <Layers className="h-4 w-4 text-ink-300" />
+            <span className="flex-1">All projects</span>
             {repoId === "all" ? <Check className="h-4 w-4" /> : null}
           </MenuItem>
           <div className="scroll-slim max-h-[50vh] overflow-y-auto">
@@ -98,9 +104,7 @@ function RepoSelector() {
               <Plus className="h-3.5 w-3.5" /> Add repositories on GitHub <ExternalLink className="ml-auto h-3 w-3" />
             </a>
           ) : ws.mode === "mock" ? (
-            <div className="mt-1 border-t border-ink-700 px-2.5 py-2 text-xs text-ink-400">
-              {ws.signInAvailable ? "Sign in with GitHub to see your real repositories." : "These are sample repositories. Set up the GitHub App on the server to use real ones."}
-            </div>
+            <div className="mt-1 border-t border-ink-700 px-2.5 py-2 text-xs text-ink-400">Fictional client projects of {BRAND.company}. Pick one to follow only its office buzz.</div>
           ) : null}
         </div>
       )}
@@ -131,7 +135,7 @@ function NotificationsMenu() {
       {(close) => (
         <div>
           <div className="flex items-center justify-between border-b border-ink-700 px-3 py-2.5">
-            <span className="text-sm font-semibold">Notifications</span>
+            <span className="text-sm font-semibold">Office messages</span>
             <div className="flex gap-1">
               <button type="button" onClick={markAllRead} disabled={!unread} className="rounded-md px-2 py-1 text-xs text-brand-300 hover:bg-ink-700 disabled:opacity-40">
                 Mark all read
@@ -142,7 +146,7 @@ function NotificationsMenu() {
             </div>
           </div>
           <div className="scroll-slim max-h-[420px] overflow-y-auto p-1.5">
-            {notifications.length === 0 ? <p className="px-3 py-8 text-center text-sm text-ink-400">No notifications yet. New activity shows up here.</p> : null}
+            {notifications.length === 0 ? <p className="px-3 py-8 text-center text-sm text-ink-400">No messages yet. Boss messages, HR notices and gossip show up here.</p> : null}
             {notifications.map((n) => {
               const e = eventManager.getHistory().find((h) => h.id === n.eventId);
               return (
@@ -190,22 +194,20 @@ function initials(name: string) {
 
 function ProfileMenu() {
   const ws = useWorkspace();
+  const player = useGame((g) => g.player);
+  const day = useGame((g) => g.day);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const name = ws.user?.name ?? "Demo user";
-  const avatar = ws.user?.avatarUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={ws.user.avatarUrl} alt="" className="h-full w-full object-cover" />
-  ) : (
-    initials(name)
-  );
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const name = player?.name ?? ws.user?.name ?? "New joinee";
+  const avatar = initials(name);
   return (
     <Popover
       align="right"
       panelClassName="w-72"
       trigger={({ toggle, open }) => (
-        <button type="button" onClick={toggle} aria-label="Profile" className={cx("flex h-9 items-center gap-2 rounded-lg border px-1.5 pr-2.5 transition", open ? "border-brand-500/60 bg-ink-700" : "border-ink-700 bg-ink-850 hover:border-ink-500")}>
+        <button type="button" onClick={toggle} aria-label="Employee profile" className={cx("flex h-9 items-center gap-2 rounded-lg border px-1.5 pr-2.5 transition", open ? "border-brand-500/60 bg-ink-700" : "border-ink-700 bg-ink-850 hover:border-ink-500")}>
           <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-md bg-gradient-to-br from-brand-500 to-cyan-400 text-[11px] font-bold text-white">{avatar}</span>
-          <span className="hidden max-w-[120px] truncate text-sm text-ink-200 lg:inline">{ws.user ? ws.user.login : name}</span>
+          <span className="hidden max-w-[120px] truncate text-sm text-ink-200 lg:inline">{name}</span>
         </button>
       )}
     >
@@ -215,22 +217,31 @@ function ProfileMenu() {
             <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-brand-500 to-cyan-400 font-bold text-white">{avatar}</span>
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">{name}</div>
-              <div className="truncate text-xs text-ink-400">{ws.user ? `@${ws.user.login} · GitHub` : "Local session · no account"}</div>
+              <div className="truncate text-xs text-ink-400">{player ? `${player.designation} · Desk B3` : "Not joined yet"}</div>
             </div>
           </div>
+          {player ? (
+            <div className="mx-2 mb-1 grid grid-cols-2 gap-1.5 text-xs">
+              <div className="rounded-lg bg-ink-800 px-2 py-1.5">
+                <div className="text-[10px] uppercase tracking-wider text-ink-400">Salary</div>
+                <div className="font-semibold text-ink-100">₹{player.salary.toLocaleString("en-IN")}/mo</div>
+              </div>
+              <div className="rounded-lg bg-ink-800 px-2 py-1.5">
+                <div className="text-[10px] uppercase tracking-wider text-ink-400">Joined</div>
+                <div className="font-semibold text-ink-100">Day {player.joiningDay} · now Day {day}</div>
+              </div>
+            </div>
+          ) : null}
           <div className="my-1 border-t border-ink-700" />
           {ws.mode === "github" ? (
             <>
-              <div className="px-2.5 py-1.5 text-xs text-ink-400">
-                {ws.repos.length} repositor{ws.repos.length === 1 ? "y" : "ies"} · {ws.syncing ? "syncing…" : ws.syncedAt ? `synced ${timeAgo(ws.syncedAt)}` : "not synced yet"}
-              </div>
               <MenuItem onClick={() => void syncNow().then(setSyncMessage)}>
-                <RefreshCw className="h-4 w-4" /> Sync from GitHub now
+                <RefreshCw className="h-4 w-4" /> Sync now
               </MenuItem>
               {syncMessage ? <div className="px-2.5 pb-1.5 text-xs text-ink-300">{syncMessage}</div> : null}
               {ws.installUrl ? (
                 <a href={ws.installUrl} target="_blank" rel="noreferrer" className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink-200 hover:bg-ink-700">
-                  <Plus className="h-4 w-4" /> Add repositories <ExternalLink className="ml-auto h-3.5 w-3.5 text-ink-400" />
+                  <Plus className="h-4 w-4" /> Add projects <ExternalLink className="ml-auto h-3.5 w-3.5 text-ink-400" />
                 </a>
               ) : null}
               <MenuItem
@@ -246,15 +257,33 @@ function ProfileMenu() {
             <>
               <div className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-xs text-ink-300">
                 <User className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
-                <span>
-                  {ws.signInAvailable
-                    ? "You are looking at sample data. Sign in to see your own repositories live."
-                    : "GitHub sign-in is not set up on this server yet, so the office runs on sample data. See docs/GITHUB_SETUP.md."}
-                </span>
+                <span>Your progress is saved in this browser. {BRAND.company} is fictional; any resemblance to your employer is your problem.</span>
               </div>
-              <MenuItem disabled={!ws.signInAvailable} onClick={signIn}>
-                <GithubMark className="h-4 w-4" /> Sign in with GitHub
-              </MenuItem>
+              {player ? (
+                confirmRestart ? (
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5">
+                    <span className="flex-1 text-xs text-amber-200">Resign and start over?</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        restartGame();
+                        setConfirmRestart(false);
+                        close();
+                      }}
+                      className="rounded-md bg-red-500/80 px-2 py-1 text-xs font-semibold text-white hover:bg-red-500"
+                    >
+                      Resign
+                    </button>
+                    <button type="button" onClick={() => setConfirmRestart(false)} className="rounded-md bg-ink-700 px-2 py-1 text-xs text-ink-100 hover:bg-ink-600">
+                      Stay
+                    </button>
+                  </div>
+                ) : (
+                  <MenuItem onClick={() => setConfirmRestart(true)}>
+                    <RotateCcw className="h-4 w-4" /> Restart game (resign)
+                  </MenuItem>
+                )
+              ) : null}
             </>
           )}
         </div>
@@ -264,42 +293,28 @@ function ProfileMenu() {
 }
 
 function DataSourceBadge() {
-  const mode = useApp((s) => s.mode);
-  const connection = useApp((s) => s.connection);
-  const running = useApp((s) => s.simulation.running);
-  const replayActive = useApp((s) => s.replay.active);
   const status = useApp((s) => s.workspaceStatus);
-  const ws = useWorkspace();
+  const phase = useGame((g) => g.phase);
+  const day = useGame((g) => g.day);
+  const minute = useGame((g) => g.minute);
   if (status === "loading") return <span className="hidden text-xs text-ink-400 sm:inline">Loading…</span>;
-  if (mode === "github") {
-    const label = replayActive ? "Replaying history" : connection === "live" ? "Live from GitHub" : connection === "connecting" ? "Connecting…" : "Reconnecting…";
+  if (phase === "onboarding") {
     return (
-      <>
-        <Badge tone="success" className="hidden sm:inline-flex">
-          GitHub
-        </Badge>
-        <span className="hidden items-center gap-1.5 text-xs text-ink-400 lg:flex" title={ws.syncing ? "Fetching repository history from GitHub" : undefined}>
-          <span className={cx("h-2 w-2 rounded-full", replayActive ? "bg-sky-400" : connection === "live" ? "animate-pulse bg-emerald-400" : "bg-amber-400")} />
-          {label}
-          {ws.syncing ? <RefreshCw className="h-3 w-3 animate-spin text-ink-400" /> : null}
-        </span>
-      </>
+      <Badge tone="mock" className="hidden sm:inline-flex">
+        Joining today
+      </Badge>
     );
   }
   return (
     <>
-      <Badge tone="mock" className="hidden sm:inline-flex">
-        Mock data
+      <Badge tone="brand" className="hidden sm:inline-flex">
+        Day {day}
       </Badge>
-      <span className="hidden items-center gap-1.5 text-xs text-ink-400 lg:flex">
-        <span className={cx("h-2 w-2 rounded-full", replayActive ? "bg-sky-400" : running ? "animate-pulse bg-emerald-400" : "bg-ink-500")} />
-        {replayActive ? "Replaying history" : running ? "Simulation live" : "Simulation paused"}
+      <span className="hidden items-center gap-1.5 text-xs text-ink-300 lg:flex" title={dayPlan(day).objective}>
+        <Clock className="h-3.5 w-3.5 text-ink-400" />
+        {phase === "summary" ? "Day over" : formatClock(minute)}
+        <span className="max-w-[220px] truncate text-ink-400">· {dayPlan(day).title.split("·")[1]?.trim()}</span>
       </span>
-      {ws.signInAvailable ? (
-        <button type="button" onClick={signIn} className="hidden h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-ink-100 px-2.5 text-xs font-semibold text-ink-950 transition hover:bg-white xl:flex">
-          <LogIn className="h-3.5 w-3.5" /> Sign in
-        </button>
-      ) : null}
     </>
   );
 }
@@ -317,8 +332,8 @@ export function TopBar() {
       <div className="flex items-center gap-2.5">
         <Logo />
         <div className="hidden leading-tight md:block">
-          <div className="text-sm font-bold tracking-tight text-white">Pixel Developer World</div>
-          <div className="text-[11px] text-ink-400">Your repos, as a living office</div>
+          <div className="text-sm font-bold tracking-tight text-white">{BRAND.product}</div>
+          <div className="text-[11px] text-ink-400">{BRAND.tagline}</div>
         </div>
       </div>
       <div className="mx-1 hidden h-6 w-px bg-ink-700 md:block" />
@@ -335,10 +350,10 @@ export function TopBar() {
           )}
         >
           <Sparkles className="h-4 w-4" />
-          <span className="hidden sm:inline">Assistant</span>
+          <span className="hidden sm:inline">Gossip</span>
         </button>
         {view === "world" ? (
-          <IconButton label={activityPanelOpen ? "Hide activity panel" : "Show activity panel"} onClick={() => setActivityPanelOpen(!activityPanelOpen)} active={activityPanelOpen}>
+          <IconButton label={activityPanelOpen ? "Hide status panel" : "Show status panel"} onClick={() => setActivityPanelOpen(!activityPanelOpen)} active={activityPanelOpen}>
             {activityPanelOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
           </IconButton>
         ) : null}

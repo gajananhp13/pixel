@@ -1,16 +1,17 @@
 "use client";
 
-import { Activity, FolderGit2, History, Map, PanelLeftClose, PanelLeftOpen, Settings, Users } from "lucide-react";
+import { Briefcase, Cctv, ClipboardList, Map, PanelLeftClose, PanelLeftOpen, Settings, Users } from "lucide-react";
 import { useApp, type View } from "@/store/appStore";
 import { cx } from "@/components/ui/primitives";
+import { NAV_LABELS } from "@/game/copy";
 
 const NAV: { id: View; label: string; icon: typeof Map }[] = [
-  { id: "world", label: "My World", icon: Map },
-  { id: "repositories", label: "Repositories", icon: FolderGit2 },
-  { id: "activity", label: "Activity", icon: Activity },
-  { id: "team", label: "Team", icon: Users },
-  { id: "replay", label: "Replay", icon: History },
-  { id: "settings", label: "Settings", icon: Settings },
+  { id: "world", label: NAV_LABELS.world, icon: Map },
+  { id: "repositories", label: NAV_LABELS.repositories, icon: Briefcase },
+  { id: "activity", label: NAV_LABELS.activity, icon: ClipboardList },
+  { id: "team", label: NAV_LABELS.team, icon: Users },
+  { id: "replay", label: NAV_LABELS.replay, icon: Cctv },
+  { id: "settings", label: NAV_LABELS.settings, icon: Settings },
 ];
 
 /** Bottom tab bar for phones (the sidebar is hidden below the sm breakpoint). */
@@ -28,7 +29,7 @@ export function MobileNav() {
           className={cx("flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]", view === id ? "text-brand-300" : "text-ink-400")}
         >
           <Icon className="h-5 w-5" />
-          {label.replace("My ", "")}
+          {label.split(" ")[0]}
         </button>
       ))}
     </nav>
@@ -65,24 +66,11 @@ export function Sidebar() {
             >
               <Icon className={cx("h-[18px] w-[18px] shrink-0", active ? "text-brand-300" : "text-ink-400 group-hover:text-ink-200")} />
               <span className={cx("truncate", collapsed ? "hidden" : "hidden xl:inline")}>{label}</span>
-              {id === "activity" && unread > 0 ? (
-                <span className={cx("ml-auto rounded-full bg-brand-500/25 px-1.5 text-[10px] font-semibold text-brand-200", collapsed ? "hidden" : "hidden xl:inline")}>{unread}</span>
-              ) : null}
             </button>
           );
         })}
       </div>
-      <div className={cx("m-2 rounded-xl border border-ink-700 bg-ink-850 p-3 text-xs", collapsed ? "hidden" : "hidden xl:block")}>
-        <div className="mb-2 flex items-center gap-2 font-semibold text-ink-200">
-          <span className={cx("h-2 w-2 rounded-full", live ? "animate-pulse bg-emerald-400" : mode === "github" ? "bg-amber-400" : "bg-ink-500")} />
-          Event source: {mode === "github" ? "GitHub" : "Mock"}
-        </div>
-        <p className="leading-relaxed text-ink-400">
-          {mode === "github"
-            ? `${events} events loaded. New activity arrives through verified GitHub webhooks${connection === "live" ? "" : " (reconnecting…)"}.`
-            : `${events} simulated events so far. Sign in with GitHub to switch to real activity.`}
-        </p>
-      </div>
+      <div className="flex-1" />
       <button
         type="button"
         onClick={() => setCollapsed(!collapsed)}

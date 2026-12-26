@@ -1,8 +1,8 @@
 {
-  "name": "pixel-developer-world",
+  "name": "lala-office-simulator",
   "version": "0.1.0",
   "private": true,
-  "description": "Interactive pixel-art world that visualizes software development activity (Phase 1: frontend MVP with mock events).",
+  "description": "Lala Office Simulator: a pixel-art Indian workplace survival game.",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

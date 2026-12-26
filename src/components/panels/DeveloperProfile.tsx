@@ -1,11 +1,15 @@
 "use client";
 
-import { Crosshair, GitCommitHorizontal, LocateFixed, Video, VideoOff, X } from "lucide-react";
+import { Crosshair, Heart, LocateFixed, Video, VideoOff, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Developer } from "@/data/types";
 import { EVENT_CATEGORY, EVENT_LABELS } from "@/events/types";
 import { getWorldEngine } from "@/engine/worldRef";
-import { focusCharacter, focusEvent, triggerEvent } from "@/runtime/actions";
+import { focusCharacter, focusEvent } from "@/runtime/actions";
+import { GameActions } from "@/components/world/GameActions";
+import { NPC_BY_ID } from "@/game/data/npcs";
+import { relationshipLabel } from "@/game/rules";
+import { useGame } from "@/game/store";
 import { useApp } from "@/store/appStore";
 import { repoShort, useWorkspace } from "@/data/workspace";
 import { Avatar, Badge, EventIcon, cx, timeAgo, useNow } from "@/components/ui/primitives";
@@ -19,6 +23,9 @@ export function DeveloperProfile({ dev, variant = "popup", onClose }: { dev: Dev
   const events = useApp((s) => s.events);
   const now = useNow(10000);
   const [following, setFollowing] = useState(false);
+  const npc = NPC_BY_ID[dev.id];
+  const relationship = useGame((g) => g.relationships[dev.id] ?? 0);
+  const playerName = useGame((g) => g.player?.name);
   const mine = events.filter((e) => e.actorId === dev.id);
   const recent = mine.slice(0, variant === "popup" ? 3 : 5);
   const counts = {
@@ -40,11 +47,15 @@ export function DeveloperProfile({ dev, variant = "popup", onClose }: { dev: Dev
         <Avatar dev={dev} size={variant === "popup" ? 46 : 56} ring />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-sm font-semibold text-white">{dev.name}</h3>
+            <h3 className="truncate text-sm font-semibold text-white">{dev.isPlayer ? `${playerName ?? "You"} (you)` : dev.name}</h3>
           </div>
           <div className="text-xs text-ink-300">{dev.role}</div>
           <div className="text-[11px] text-ink-400">
-            {isMock || dev.id.startsWith("~") ? (
+            {npc ? (
+              <span className="italic">{npc.personality}</span>
+            ) : dev.isPlayer ? (
+              "Fresh joinee · ₹18,000/month · Desk B3"
+            ) : isMock || dev.id.startsWith("~") ? (
               `@${dev.handle}${isMock ? " · mock profile" : " · git author"}`
             ) : (
               <a href={`https://github.com/${encodeURIComponent(dev.handle)}`} target="_blank" rel="noreferrer" className="hover:text-ink-200 hover:underline">
@@ -62,8 +73,16 @@ export function DeveloperProfile({ dev, variant = "popup", onClose }: { dev: Dev
 
       <div className="mt-3 flex items-center gap-2 rounded-lg bg-ink-800 px-2.5 py-2 text-xs">
         <span className={cx("h-2 w-2 shrink-0 rounded-full", status?.eventBusy ? "animate-pulse bg-amber-400" : status?.seated ? "bg-emerald-400" : "bg-sky-400")} />
-        <span className="truncate text-ink-200">{seated ? (status?.status ?? "Coding at desk") : dev.isBot ? "Automation · no desk" : "Not in the office (no free desk)"}</span>
+        <span className="truncate text-ink-200">{seated ? (status?.status ?? "Working at desk") : dev.isBot ? "Automation · no desk" : "Not in the office today"}</span>
       </div>
+      {npc ? (
+        <div className="mt-1.5 flex items-center gap-2 rounded-lg bg-ink-800 px-2.5 py-1.5 text-xs">
+          <Heart className={cx("h-3.5 w-3.5 shrink-0", relationship >= 8 ? "text-pink-300" : relationship <= -8 ? "text-red-300" : "text-ink-400")} />
+          <span className="text-ink-300">Relationship:</span>
+          <span className="font-semibold text-ink-100">{relationshipLabel(relationship)}</span>
+          <span className="ml-auto text-[10px] text-ink-500">{relationship > 0 ? "+" : ""}{relationship}</span>
+        </div>
+      ) : null}
 
       <div className="mt-2.5 flex flex-wrap gap-1">
         {dev.repoIds.slice(0, 6).map((r) => (
@@ -77,10 +96,10 @@ export function DeveloperProfile({ dev, variant = "popup", onClose }: { dev: Dev
         <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
           {(
             [
-              ["Commits", counts.commits],
-              ["PRs", counts.prs],
-              ["Issues", counts.issues],
-              ["CI runs", counts.ci],
+              ["Work", counts.commits],
+              ["Approvals", counts.prs],
+              ["Notices", counts.issues],
+              ["Systems", counts.ci],
             ] as const
           ).map(([label, n]) => (
             <div key={label} className="rounded-lg bg-ink-800 py-1.5">
@@ -91,9 +110,10 @@ export function DeveloperProfile({ dev, variant = "popup", onClose }: { dev: Dev
         </div>
       ) : null}
 
+      {variant === "card" ? (
       <div className="mt-3">
-        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Recent activity</div>
-        {recent.length === 0 ? <p className="text-xs text-ink-400">No activity recorded yet.</p> : null}
+        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Recent office updates</div>
+        {recent.length === 0 ? <p className="text-xs text-ink-400">{dev.isPlayer ? "Your own day is tracked in the status panel." : "Nothing yet today."}</p> : null}
         <ul className="space-y-0.5">
           {recent.map((e) => (
             <li key={e.id}>
@@ -109,6 +129,9 @@ export function DeveloperProfile({ dev, variant = "popup", onClose }: { dev: Dev
           ))}
         </ul>
       </div>
+      ) : null}
+
+      {variant === "popup" ? <GameActions objectId={`npc:${dev.id}`} /> : null}
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {variant === "popup" ? (
@@ -130,19 +153,6 @@ export function DeveloperProfile({ dev, variant = "popup", onClose }: { dev: Dev
             <LocateFixed className="h-3.5 w-3.5" /> Locate in world
           </button>
         )}
-        {isMock ? (
-        <button
-          type="button"
-          onClick={() => {
-            triggerEvent("commit_pushed", dev.id);
-            if (variant === "card") focusCharacter(dev.id, true);
-          }}
-          className="flex items-center gap-1.5 rounded-lg bg-brand-500/85 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-500"
-          title="Simulate a commit pushed by this developer"
-        >
-          <GitCommitHorizontal className="h-3.5 w-3.5" /> Push mock commit
-        </button>
-        ) : null}
         {variant === "popup" ? (
           <button
             type="button"

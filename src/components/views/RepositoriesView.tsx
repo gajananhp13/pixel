@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, CircleDashed, CircleX, ExternalLink, FolderGit2, GitBranch, GitPullRequest, Bug, Lock, Map, Star } from "lucide-react";
+import { Briefcase, CircleCheck, CircleDashed, CircleX, ExternalLink, Hourglass, ListTodo, Lock, Map, Pin, Wallet } from "lucide-react";
 import { devFor, getSnapshot, useWorkspace } from "@/data/workspace";
 import { EmptyWorkspace } from "@/components/world/EmptyWorkspace";
 import { setRepoScope } from "@/runtime/actions";
@@ -8,7 +8,7 @@ import { useApp } from "@/store/appStore";
 import { Avatar, Badge, cx, timeAgo, useNow } from "@/components/ui/primitives";
 import { ViewHeader } from "./ViewHeader";
 
-const LANG_COLORS: Record<string, string> = { Go: "#00add8", TypeScript: "#3178c6", JavaScript: "#f1e05a", HCL: "#844fba", Python: "#3572a5", Java: "#b07219", Rust: "#dea584" };
+const LANG_COLORS: Record<string, string> = { PHP: "#4f5d95", TypeScript: "#3178c6", JavaScript: "#f1e05a", Java: "#b07219", "Excel VBA": "#217346", Python: "#3572a5" };
 
 export function RepositoriesView() {
   const ws = useWorkspace();
@@ -21,9 +21,9 @@ export function RepositoriesView() {
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <ViewHeader
-        title="Repositories"
-        subtitle={ws.mode === "mock" ? "Fictional repositories driven by the simulator. Sign in with GitHub to see your own." : `Repositories where the GitHub App is installed and you have access${ws.syncing ? " · syncing…" : ""}.`}
-        icon={<FolderGit2 className="h-5 w-5" />}
+        title="Client Projects"
+        subtitle={ws.mode === "mock" ? "Lala Technologies' fictional clients. Every project is 'almost done'." : `Connected projects${ws.syncing ? " · syncing…" : ""}.`}
+        icon={<Briefcase className="h-5 w-5" />}
       />
       {ws.mode === "github" && ws.repos.length === 0 ? <EmptyWorkspace inline /> : null}
       <div className="grid gap-4 md:grid-cols-2">
@@ -40,7 +40,7 @@ export function RepositoriesView() {
                     {r.private ? <Lock className="h-3.5 w-3.5 shrink-0 text-ink-400" /> : null}
                     <span className="truncate">{r.fullName}</span>
                     {r.url ? (
-                      <a href={r.url} target="_blank" rel="noreferrer" className="text-ink-400 hover:text-white" aria-label="Open on GitHub">
+                      <a href={r.url} target="_blank" rel="noreferrer" className="text-ink-400 hover:text-white" aria-label="Open project link">
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     ) : null}
@@ -52,26 +52,26 @@ export function RepositoriesView() {
                       {r.language || "—"}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Star className="h-3.5 w-3.5" />
-                      {r.baseline.stars}
+                      <Wallet className="h-3.5 w-3.5" />
+                      payment pending
                     </span>
                     <span className="flex items-center gap-1">
-                      <GitBranch className="h-3.5 w-3.5" />
-                      {snap?.branches.length ?? 0} branches
+                      <ListTodo className="h-3.5 w-3.5" />
+                      {Math.max(0, (snap?.branches.length ?? 1) - 1)} tasks open
                     </span>
                   </div>
                 </div>
                 {snap?.ci.status === "failure" ? (
                   <Badge tone="error">
-                    <CircleX className="h-3 w-3" /> CI failing
+                    <CircleX className="h-3 w-3" /> Systems down
                   </Badge>
                 ) : snap?.ci.status === "success" ? (
                   <Badge tone="success">
-                    <CircleCheck className="h-3 w-3" /> CI passing
+                    <CircleCheck className="h-3 w-3" /> Systems up
                   </Badge>
                 ) : (
                   <Badge>
-                    <CircleDashed className="h-3 w-3" /> No CI runs
+                    <CircleDashed className="h-3 w-3" /> Not checked
                   </Badge>
                 )}
               </div>
@@ -79,15 +79,15 @@ export function RepositoriesView() {
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-lg bg-ink-800 py-2">
                   <div className="text-lg font-semibold text-white">{commits}</div>
-                  <div className="text-[11px] text-ink-400">commits (24h)</div>
+                  <div className="text-[11px] text-ink-400">work updates (24h)</div>
                 </div>
                 <div className="rounded-lg bg-ink-800 py-2">
                   <div className="text-lg font-semibold text-white">{snap?.pullRequests.length ?? 0}</div>
-                  <div className="text-[11px] text-ink-400">open PRs</div>
+                  <div className="text-[11px] text-ink-400">pending approvals</div>
                 </div>
                 <div className="rounded-lg bg-ink-800 py-2">
                   <div className="text-lg font-semibold text-white">{snap?.issues.length ?? 0}</div>
-                  <div className="text-[11px] text-ink-400">open issues</div>
+                  <div className="text-[11px] text-ink-400">notices</div>
                 </div>
               </div>
 
@@ -96,7 +96,7 @@ export function RepositoriesView() {
               <div className="mt-3 space-y-1">
                 {snap?.pullRequests.slice(0, 3).map((pr) => (
                   <div key={pr.number} className="flex items-center gap-2 text-xs">
-                    <GitPullRequest className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+                    <Hourglass className="h-3.5 w-3.5 shrink-0 text-sky-300" />
                     <span className="font-mono text-ink-400">#{pr.number}</span>
                     <span className="min-w-0 flex-1 truncate text-ink-200">{pr.title}</span>
                     <Avatar dev={devFor(pr.authorId)} size={18} />
@@ -105,7 +105,7 @@ export function RepositoriesView() {
                 ))}
                 {snap?.issues.slice(-2).map((i) => (
                   <div key={i.number} className="flex items-center gap-2 text-xs">
-                    <Bug className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                    <Pin className="h-3.5 w-3.5 shrink-0 text-amber-300" />
                     <span className="font-mono text-ink-400">#{i.number}</span>
                     <span className="min-w-0 flex-1 truncate text-ink-200">{i.title}</span>
                     <span className="text-[10px] text-ink-500">{timeAgo(i.openedAt, now)}</span>
@@ -127,7 +127,7 @@ export function RepositoriesView() {
                   }}
                   className="flex items-center gap-1.5 rounded-lg bg-brand-500/85 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-500"
                 >
-                  <Map className="h-3.5 w-3.5" /> View in world
+                  <Map className="h-3.5 w-3.5" /> View in office
                 </button>
               </div>
             </section>

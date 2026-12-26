@@ -67,7 +67,7 @@ export class WorldProps {
   activity: ActivityLine[] = [];
   notes: IssueNote[] = [];
   review: ReviewState | null = null;
-  server: ServerState = { status: "idle", label: "No runs yet", since: 0 };
+  server: ServerState = { status: "idle", label: "No checks yet", since: 0 };
   boardRepoLabel = "main";
 
   noteColor(repoId: string) {
@@ -148,6 +148,6 @@ export class WorldProps {
     this.activity = [];
     this.notes = [];
     this.review = null;
-    this.server = { status: "idle", label: "No runs yet", since: 0 };
+    this.server = { status: "idle", label: "No checks yet", since: 0 };
   }
 }

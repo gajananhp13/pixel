@@ -120,7 +120,7 @@ export const useApp = create<AppState>((set) => ({
     showRoomLabels: true,
     ambient: true,
     reduceMotion: false,
-    toasts: true,
+    toasts: false,
     intervalMs: 7000,
     animationSpeed: 1,
   },

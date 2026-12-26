@@ -49,9 +49,16 @@ export type PoiId =
   | "huddle"
   | "lounge"
   | "pairing"
-  | "aiTerminal";
+  | "aiTerminal"
+  | "myDesk"
+  | "exitDoor"
+  | "receptionDesk"
+  | "waitingArea"
+  | "awardsShelf"
+  | "cafeCounter"
+  | "cafeTables";
 
-export type RoomId = "review" | "devfloor" | "meeting" | "lounge" | "server";
+export type RoomId = "review" | "devfloor" | "meeting" | "lounge" | "server" | "cafeteria" | "reception";
 
 export type WorldTarget =
   | { kind: "poi"; id: PoiId; slot?: number }
@@ -92,7 +99,8 @@ export interface ActorScript {
 
 export interface AnimationInstruction {
   eventId: string;
-  eventType: DevEventType;
+  /** Office event type, or "game_action" for the player's own actions. */
+  eventType: DevEventType | "game_action";
   /** Effects fired as soon as the instruction is played. */
   effects: WorldEffect[];
   /** Per-character step sequences, queued behind any current work. */

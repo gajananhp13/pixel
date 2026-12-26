@@ -90,16 +90,17 @@ export interface DevEventSource {
   isRunning(): boolean;
 }
 
+/** Office meaning of each event type (the type ids stay stable for the event contract). */
 export const EVENT_LABELS: Record<DevEventType, string> = {
-  commit_pushed: "Commit pushed",
-  pr_opened: "Pull request opened",
-  pr_approved: "Pull request approved",
-  pr_merged: "Pull request merged",
-  merge_conflict: "Merge conflict",
-  issue_created: "Issue created",
-  issue_closed: "Issue closed",
-  ci_success: "CI/CD succeeded",
-  ci_failure: "CI/CD failed",
+  commit_pushed: "Work update",
+  pr_opened: "Approval requested",
+  pr_approved: "Approved",
+  pr_merged: "Delivered to client",
+  merge_conflict: "Scope clash",
+  issue_created: "Notice pinned",
+  issue_closed: "Notice resolved",
+  ci_success: "Systems back up",
+  ci_failure: "Systems down",
 };
 
 export type EventCategory = "commits" | "prs" | "issues" | "ci";

@@ -11,18 +11,18 @@ export function TeamView() {
   const repoId = useApp((s) => s.repoId);
   const ws = useWorkspace();
   const inScope = (repoIds: string[]) => repoId === "all" || repoIds.includes(repoId);
-  const team = ws.team.filter((d) => inScope(d.repoIds));
+  const team = ws.team.filter((d) => repoId === "all" || inScope(d.repoIds));
   const seated = new Set(ws.team.map((d) => d.id));
   const others = ws.mode === "github" ? ws.people.filter((d) => !seated.has(d.id) && inScope(d.repoIds)) : [];
   const scope = repoId === "all" ? "" : ` working in ${repoShort(repoId)}`;
   const subtitle =
     ws.mode === "mock"
-      ? `${team.length} fictional developers${scope}. Sign in with GitHub to see your real contributors.`
-      : `${team.length} most active contributors${scope} have a desk in the office (one per workstation, last 30 days of activity).`;
+      ? `${team.length} people at Lala Technologies${scope}. All fictional, all suspiciously familiar.`
+      : `${team.length} people${scope} have a desk in the office.`;
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
-      <ViewHeader title="Team" subtitle={subtitle} icon={<Users className="h-5 w-5" />} />
-      {team.length === 0 ? <p className="rounded-xl border border-ink-700 bg-ink-850 py-12 text-center text-sm text-ink-400">No contributors yet. People appear here once there is activity in your repositories.</p> : null}
+      <ViewHeader title="Colleagues" subtitle={subtitle} icon={<Users className="h-5 w-5" />} />
+      {team.length === 0 ? <p className="rounded-xl border border-ink-700 bg-ink-850 py-12 text-center text-sm text-ink-400">Nobody here yet.</p> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {team.map((d) => (
           <section key={d.id} className="rounded-xl border border-ink-700 bg-ink-850 p-4">

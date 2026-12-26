@@ -1,12 +1,12 @@
 "use client";
 
 import { Bot, Crosshair, X } from "lucide-react";
-import type { DevEventType } from "@/events/types";
 import type { PoiId, RoomId } from "@/animation/types";
 import { POI_BY_ID, ROOM_BY_ID, roomAt } from "@/engine/world/officeLayout";
 import { getWorldEngine } from "@/engine/worldRef";
 import { devFor, repoShort, useScopedSnapshots } from "@/data/workspace";
-import { focusCharacter, focusEvent, triggerEvent } from "@/runtime/actions";
+import { focusCharacter, focusEvent } from "@/runtime/actions";
+import { GameActions } from "./GameActions";
 import { useApp } from "@/store/appStore";
 import { Avatar, Badge, EventIcon, cx, timeAgo, useNow } from "@/components/ui/primitives";
 
@@ -23,30 +23,8 @@ function topic(sel: Sel): "branch" | "activity" | "review" | "issues" | "server"
   return "people";
 }
 
-const ACTIONS: Record<string, { label: string; type: DevEventType }[]> = {
-  branch: [
-    { label: "Push a commit", type: "commit_pushed" },
-    { label: "Merge a PR", type: "pr_merged" },
-  ],
-  activity: [{ label: "Push a commit", type: "commit_pushed" }],
-  review: [
-    { label: "Open a PR", type: "pr_opened" },
-    { label: "Approve a PR", type: "pr_approved" },
-    { label: "Merge conflict", type: "merge_conflict" },
-  ],
-  issues: [
-    { label: "File an issue", type: "issue_created" },
-    { label: "Close an issue", type: "issue_closed" },
-  ],
-  server: [
-    { label: "CI succeeds", type: "ci_success" },
-    { label: "CI fails", type: "ci_failure" },
-  ],
-};
-
 export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }) {
   const repoId = useApp((s) => s.repoId);
-  const mode = useApp((s) => s.mode);
   const events = useApp((s) => s.events);
   const statuses = useApp((s) => s.characterStatus);
   const setAssistantOpen = useApp((s) => s.setAssistantOpen);
@@ -82,7 +60,7 @@ export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }
       <div className="mt-3 space-y-1.5 text-xs">
         {kind === "branch" ? (
           <>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Latest commits</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Latest work updates</div>
             {inScope
               .filter((e) => e.type === "commit_pushed" || e.type === "pr_merged")
               .slice(0, 4)
@@ -93,7 +71,7 @@ export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }
                   <span className="min-w-0 flex-1 truncate text-ink-200">{e.title}</span>
                 </button>
               ))}
-            <div className="pt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Active branches</div>
+            <div className="pt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Tasks in progress</div>
             <div className="flex flex-wrap gap-1">
               {snapshots.flatMap((s) => s.branches.slice(1).map((b) => `${s.repoId}:${b}`)).slice(0, 8).map((b) => (
                 <Badge key={b} className="normal-case tracking-normal">
@@ -118,8 +96,8 @@ export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }
 
         {kind === "review" ? (
           <>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Open pull requests</div>
-            {snapshots.flatMap((s) => s.pullRequests).length === 0 ? <p className="text-ink-400">No open PRs.</p> : null}
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Pending approval requests</div>
+            {snapshots.flatMap((s) => s.pullRequests).length === 0 ? <p className="text-ink-400">Nothing waiting for Lala Sir.</p> : null}
             {snapshots
               .flatMap((s) => s.pullRequests)
               .slice(0, 5)
@@ -136,7 +114,7 @@ export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }
 
         {kind === "issues" ? (
           <>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Open issues ({snapshots.flatMap((s) => s.issues).length})</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Pinned notices ({snapshots.flatMap((s) => s.issues).length})</div>
             {snapshots
               .flatMap((s) => s.issues)
               .slice(-5)
@@ -153,12 +131,12 @@ export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }
 
         {kind === "server" ? (
           <>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Latest CI/CD run per repository</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Systems status per project</div>
             {snapshots.map((s) => (
               <div key={s.repoId} className="flex items-center gap-2">
                 <span className={cx("h-2 w-2 rounded-full", s.ci.status === "failure" ? "bg-red-400" : s.ci.status === "success" ? "bg-emerald-400" : "bg-ink-500")} />
                 <span className="w-28 truncate text-ink-200">{repoShort(s.repoId)}</span>
-                <span className={cx("min-w-0 flex-1 truncate", s.ci.status === "failure" ? "text-red-300" : "text-ink-400")}>{s.ci.status === "failure" ? s.ci.reason : s.ci.workflow ?? "No runs yet"}</span>
+                <span className={cx("min-w-0 flex-1 truncate", s.ci.status === "failure" ? "text-red-300" : "text-ink-400")}>{s.ci.status === "failure" ? s.ci.reason : s.ci.workflow ?? "No checks yet"}</span>
               </div>
             ))}
           </>
@@ -167,11 +145,11 @@ export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }
         {kind === "ai" ? (
           <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 p-2.5 text-ink-200">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-brand-200">
-              <Bot className="h-4 w-4" /> AI developer assistant
+              <Bot className="h-4 w-4" /> Office ChatBot
             </div>
-            This terminal is a placeholder. In Phase 3 it becomes a repository-aware assistant that can explain events and investigate failures.
-            <button type="button" onClick={() => setAssistantOpen(true)} className="mt-2 block rounded-md bg-brand-500/85 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-500">
-              Open assistant panel
+            Part of Lala Sir&apos;s &quot;digital transformation&quot;. For real answers, Shankar&apos;s gossip digest is more reliable.
+            <button type="button" onClick={() => setAssistantOpen(true)} className="mt-2 block rounded-md bg-ink-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-ink-600">
+              Open the gossip digest
             </button>
           </div>
         ) : null}
@@ -188,6 +166,8 @@ export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }
         </div>
       </div>
 
+      {sel.kind === "poi" ? <GameActions objectId={`poi:${sel.id}`} /> : null}
+
       <div className="mt-3 flex flex-wrap gap-1.5">
         <button
           type="button"
@@ -196,17 +176,6 @@ export function LocationCard({ sel, onClose }: { sel: Sel; onClose: () => void }
         >
           <Crosshair className="h-3.5 w-3.5" /> Focus
         </button>
-        {(mode === "mock" ? (ACTIONS[kind] ?? []) : []).map((a) => (
-          <button
-            key={a.type}
-            type="button"
-            onClick={() => triggerEvent(a.type)}
-            className="rounded-lg bg-brand-500/85 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-500"
-            title="Simulate this event (mock)"
-          >
-            {a.label}
-          </button>
-        ))}
       </div>
     </div>
   );

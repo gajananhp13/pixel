@@ -18,6 +18,13 @@ import { devFor, devName, getSnapshots, getWorkspace, notifyWorkspaceChanged, re
 import { getWorldEngine } from "@/engine/worldRef";
 import { useApp } from "@/store/appStore";
 import { loadSettings, startSettingsSync } from "./settingsSync";
+import { hydrateGame } from "@/game/store";
+
+/**
+ * Lala Office runs on its own fictional company data. The Phase 2 GitHub
+ * backend is kept in the codebase but is out of the player's journey.
+ */
+const GITHUB_MODE_ENABLED = false;
 
 let booted = false;
 let liveSource: LiveEventSource | null = null;
@@ -30,23 +37,23 @@ export function describeEvent(e: DevEvent): string {
   const num = e.ref?.number ? `#${e.ref.number}` : "";
   switch (e.type) {
     case "commit_pushed":
-      return `${who} pushed ${e.ref?.id?.slice(0, 7) ?? ""} to ${e.branch}: ${e.title}`;
+      return `${who} updated ${e.branch}: ${e.title}`;
     case "pr_opened":
-      return `${who} opened ${num} ${e.title}`;
+      return `${who} asked for approval: ${e.title.replace(/^Approval: /, "")}`;
     case "pr_approved":
-      return `${who} approved ${num} ${e.title}`;
+      return `${who} approved request ${num}: ${e.title.replace(/^Approval: /, "")}`;
     case "pr_merged":
-      return `${who} merged ${num} into ${e.metadata?.base ?? "main"}`;
+      return `${who} delivered request ${num} to the client`;
     case "merge_conflict":
-      return `${num} has a conflict in ${e.metadata?.conflictingFile ?? "a file"}`;
+      return `Request ${num} is stuck: clash over ${e.metadata?.conflictingFile ?? "the scope"}`;
     case "issue_created":
-      return `${who} opened issue ${num}: ${e.title}`;
+      return `${who} pinned a notice: ${e.title}`;
     case "issue_closed":
-      return `${who} closed issue ${num}`;
+      return `${who} resolved notice ${num}`;
     case "ci_success":
-      return `${e.title} passed on ${e.branch}`;
+      return `${e.title} is back up`;
     case "ci_failure":
-      return `${e.title} failed: ${e.metadata?.reason ?? "see logs"}`;
+      return `${e.title} is down: ${e.metadata?.reason ?? "nobody knows why"}`;
   }
 }
 
@@ -114,6 +121,7 @@ export function bootstrapRuntime() {
   });
 
   replayController.onChange((s) => useApp.getState().setReplay(s));
+  hydrateGame();
   void loadWorkspace();
 }
 
@@ -121,6 +129,10 @@ export function bootstrapRuntime() {
 export async function loadWorkspace() {
   const store = useApp.getState();
   store.setWorkspaceStatus("loading");
+  if (!GITHUB_MODE_ENABLED) {
+    await startMock({ mode: "mock", reason: "not_configured", signInAvailable: false, org: "", repos: [], team: [], people: [], snapshots: [] });
+    return;
+  }
   let payload: WorkspacePayload;
   try {
     const res = await fetch("/api/workspace", { credentials: "same-origin", cache: "no-store" });

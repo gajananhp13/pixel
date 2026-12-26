@@ -18,7 +18,7 @@ function opsResponder(ctx: MappingContext, excludeId: string): Developer | undef
   const ops = ctx.team.filter((d) => /devops|platform|sre/i.test(d.role) && d.id !== excludeId);
   if (ops[0]) return ops[0];
   // real teams have no roles from GitHub: the lead maintainer answers, else any colleague
-  return ctx.team.find((d) => /lead|maintainer/i.test(d.role) && d.id !== excludeId) ?? ctx.team.find((d) => d.id !== excludeId && !d.isBot);
+  return ctx.team.find((d) => /lead|maintainer/i.test(d.role) && d.id !== excludeId) ?? ctx.team.find((d) => d.id !== excludeId && !d.isBot && !d.isPlayer && d.deskId);
 }
 
 export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): AnimationInstruction {
@@ -40,8 +40,8 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
       scripts.push({
         actorId: actor,
         steps: [
-          { op: "walk", to: { kind: "poi", id: "branchBoard" }, status: `Pushing a commit to ${branch}` },
-          { op: "pose", pose: "present", ms: 900, face: "up", status: `Pushing ${sha.slice(0, 7)} to ${branch}` },
+          { op: "walk", to: { kind: "poi", id: "branchBoard" }, status: `Updating ${branch}` },
+          { op: "pose", pose: "present", ms: 900, face: "up", status: `Saving work on ${branch}` },
           { op: "effect", effect: { type: "branch.commit", repoId: event.repoId, branch, sha, message: event.title, actorId: actor } },
           { op: "say", text: `“${trim(event.title, 34)}”`, ms: 3200 },
           { op: "pose", pose: "present", ms: 1600, face: "up" },
@@ -54,18 +54,18 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
     }
 
     case "pr_opened": {
-      push(`PR #${num} opened: ${event.title}`, "info");
+      push(`Request #${num}: ${event.title}`, "info");
       focus = { kind: "room", id: "review" };
       scripts.push({
         actorId: actor,
         steps: [
-          { op: "walk", to: { kind: "poi", id: "reviewScreen" }, status: `Opening PR #${num}` },
+          { op: "walk", to: { kind: "poi", id: "reviewScreen" }, status: `Raising request #${num}` },
           { op: "effect", effect: { type: "review.show", repoId: event.repoId, prNumber: num, title: event.title, state: "open", actorId: actor } },
-          { op: "pose", pose: "present", ms: 1800, face: "up", status: `Presenting PR #${num}` },
-          { op: "say", text: `PR #${num}: ${trim(event.title, 30)}`, ms: 3000 },
-          { op: "walk", to: { kind: "poi", id: "reviewTable", slot: 0 }, status: `Waiting for review on #${num}` },
-          { op: "pose", pose: "talk", ms: 2600, status: `Discussing PR #${num}` },
-          { op: "say", text: "Ready for review!", ms: 2200 },
+          { op: "pose", pose: "present", ms: 1800, face: "up", status: `Presenting request #${num}` },
+          { op: "say", text: `Req #${num}: ${trim(event.title.replace(/^Approval: /, ""), 28)}`, ms: 3000 },
+          { op: "walk", to: { kind: "poi", id: "reviewTable", slot: 0 }, status: `Waiting for approval on #${num}` },
+          { op: "pose", pose: "talk", ms: 2600, status: `Discussing request #${num}` },
+          { op: "say", text: "Sir, approval please!", ms: 2200 },
           { op: "returnToDesk" },
         ],
       });
@@ -74,17 +74,17 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
 
     case "pr_approved": {
       const author = event.relatedActorIds?.[0];
-      push(`PR #${num} approved`, "success");
+      push(`Request #${num} approved`, "success");
       focus = { kind: "room", id: "review" };
       scripts.push({
         actorId: actor,
         steps: [
-          { op: "walk", to: { kind: "poi", id: "reviewScreen", slot: 1 }, status: `Reviewing PR #${num}` },
-          { op: "pose", pose: "think", ms: 1800, face: "up", status: `Reading the diff of #${num}` },
+          { op: "walk", to: { kind: "poi", id: "reviewScreen", slot: 1 }, status: `Checking request #${num}` },
+          { op: "pose", pose: "think", ms: 1800, face: "up", status: `Reading the fine print of #${num}` },
           { op: "emote", icon: "dots", ms: 1600 },
           { op: "effect", effect: { type: "review.show", repoId: event.repoId, prNumber: num, title: event.title, state: "approved", actorId: actor } },
-          { op: "pose", pose: "approve", ms: 2200, face: "down", status: `Approved PR #${num}` },
-          { op: "say", text: "LGTM! Approved ✓", ms: 2400, tone: "success" },
+          { op: "pose", pose: "approve", ms: 2200, face: "down", status: `Stamped request #${num}` },
+          { op: "say", text: "Theek hai, approved ✓", ms: 2400, tone: "success" },
           { op: "emote", icon: "check", ms: 1800 },
           { op: "returnToDesk" },
         ],
@@ -95,7 +95,7 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
           steps: [
             { op: "wait", ms: 3800 },
             { op: "emote", icon: "heart", ms: 2000 },
-            { op: "say", text: "Thanks for the review!", ms: 2400 },
+            { op: "say", text: "Thank you sir!", ms: 2400 },
           ],
         });
       }
@@ -104,19 +104,19 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
 
     case "pr_merged": {
       const reviewer = event.relatedActorIds?.[0];
-      push(`PR #${num} merged into main`, "success");
+      push(`Request #${num} delivered to client`, "success");
       focus = { kind: "poi", id: "branchBoard" };
       scripts.push({
         actorId: actor,
         steps: [
-          { op: "walk", to: { kind: "poi", id: "branchBoard", slot: 1 }, status: `Merging PR #${num}` },
+          { op: "walk", to: { kind: "poi", id: "branchBoard", slot: 1 }, status: `Delivering request #${num}` },
           { op: "pose", pose: "present", ms: 900, face: "up" },
           { op: "effect", effect: { type: "branch.merge", repoId: event.repoId, branch, prNumber: num, actorId: actor } },
           { op: "effect", effect: { type: "review.show", repoId: event.repoId, prNumber: num, title: event.title, state: "merged", actorId: actor } },
           { op: "effect", effect: { type: "confetti", at: { kind: "poi", id: "branchBoard" } } },
           { op: "effect", effect: { type: "crowd", pose: "cheer", count: 3, ms: 2600, excludeIds: [actor], near: { kind: "poi", id: "branchBoard" } } },
-          { op: "pose", pose: "cheer", ms: 2800, face: "down", status: `Celebrating merge of #${num}` },
-          { op: "say", text: `Merged #${num} into main!`, ms: 2600, tone: "success" },
+          { op: "pose", pose: "cheer", ms: 2800, face: "down", status: `Celebrating delivery of #${num}` },
+          { op: "say", text: `Delivered #${num} to client!`, ms: 2600, tone: "success" },
           { op: "emote", icon: "star", ms: 1800 },
           { op: "returnToDesk" },
         ],
@@ -126,7 +126,7 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
           actorId: reviewer,
           steps: [
             { op: "wait", ms: 1800 },
-            { op: "pose", pose: "cheer", ms: 2400, face: "down", status: "Celebrating a merge" },
+            { op: "pose", pose: "cheer", ms: 2400, face: "down", status: "Celebrating a delivery" },
             { op: "emote", icon: "star", ms: 1600 },
           ],
         });
@@ -136,10 +136,10 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
 
     case "merge_conflict": {
       const file = String(event.metadata?.conflictingFile ?? "a shared file");
-      push(`Merge conflict on #${num} (${file})`, "error");
+      push(`Scope clash on #${num} (${file})`, "error");
       focus = { kind: "actor", actorId: actor };
       effects.push(
-        { type: "alert", at: { kind: "actor", actorId: actor }, text: "MERGE CONFLICT", tone: "error", ms: 6500 },
+        { type: "alert", at: { kind: "actor", actorId: actor }, text: "SCOPE CLASH", tone: "error", ms: 6500 },
         { type: "branch.conflict", repoId: event.repoId, branch, prNumber: num },
         { type: "review.show", repoId: event.repoId, prNumber: num, title: event.title, state: "conflict", actorId: actor },
         { type: "crowd", emote: "alert", count: 3, ms: 1800, excludeIds: [actor], near: { kind: "actor", actorId: actor } },
@@ -147,26 +147,26 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
       scripts.push({
         actorId: actor,
         steps: [
-          { op: "pose", pose: "alert", ms: 1600, face: "down", status: `Hit a merge conflict on #${num}` },
+          { op: "pose", pose: "alert", ms: 1600, face: "down", status: `Hit a scope clash on #${num}` },
           { op: "emote", icon: "alert", ms: 2000 },
-          { op: "say", text: `Conflict in ${trim(file, 26)}!`, ms: 2800, tone: "error" },
-          { op: "walk", to: { kind: "poi", id: "branchBoard", slot: 2 }, status: `Investigating conflict on #${num}` },
-          { op: "pose", pose: "investigate", ms: 3200, face: "up", status: `Resolving conflict in ${file}` },
+          { op: "say", text: `Clash over ${trim(file, 24)}!`, ms: 2800, tone: "error" },
+          { op: "walk", to: { kind: "poi", id: "branchBoard", slot: 2 }, status: `Untangling the clash on #${num}` },
+          { op: "pose", pose: "investigate", ms: 3200, face: "up", status: `Arguing about ${file}` },
           { op: "pose", pose: "think", ms: 1500, face: "down" },
           { op: "emote", icon: "idea", ms: 1500 },
-          { op: "returnToDesk", status: `Fixing conflict on #${num}` },
+          { op: "returnToDesk", status: `Redoing #${num}` },
         ],
       });
       break;
     }
 
     case "issue_created": {
-      push(`Issue #${num}: ${event.title}`, "warning");
+      push(`Notice #${num}: ${event.title}`, "warning");
       focus = { kind: "poi", id: "issueBoard" };
       scripts.push({
         actorId: actor,
         steps: [
-          { op: "walk", to: { kind: "poi", id: "issueBoard" }, status: `Filing issue #${num}` },
+          { op: "walk", to: { kind: "poi", id: "issueBoard" }, status: `Pinning notice #${num}` },
           { op: "pose", pose: "present", ms: 900, face: "up" },
           { op: "effect", effect: { type: "issues.add", repoId: event.repoId, number: num, title: event.title } },
           { op: "say", text: `#${num} ${trim(event.title, 28)}`, ms: 3000 },
@@ -178,16 +178,16 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
     }
 
     case "issue_closed": {
-      push(`Issue #${num} closed`, "success");
+      push(`Notice #${num} resolved`, "success");
       focus = { kind: "poi", id: "issueBoard" };
       scripts.push({
         actorId: actor,
         steps: [
-          { op: "walk", to: { kind: "poi", id: "issueBoard", slot: 1 }, status: `Closing issue #${num}` },
+          { op: "walk", to: { kind: "poi", id: "issueBoard", slot: 1 }, status: `Taking down notice #${num}` },
           { op: "pose", pose: "present", ms: 900, face: "up" },
           { op: "effect", effect: { type: "issues.remove", repoId: event.repoId, number: num } },
           { op: "emote", icon: "check", ms: 1800 },
-          { op: "say", text: `Closed #${num} ✓`, ms: 2200, tone: "success" },
+          { op: "say", text: `Notice #${num} resolved ✓`, ms: 2200, tone: "success" },
           { op: "returnToDesk" },
         ],
       });
@@ -195,12 +195,12 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
     }
 
     case "ci_failure": {
-      const reason = String(event.metadata?.reason ?? "pipeline failed");
-      push(`${event.title} failed: ${reason}`, "error");
+      const reason = String(event.metadata?.reason ?? "nobody knows why");
+      push(`${event.title} down: ${reason}`, "error");
       focus = { kind: "room", id: "server" };
       effects.push(
         { type: "server.status", status: "failure", label: event.title },
-        { type: "alert", at: { kind: "room", id: "server" }, text: "BUILD FAILED", tone: "error", ms: 7000 },
+        { type: "alert", at: { kind: "room", id: "server" }, text: "SYSTEMS DOWN", tone: "error", ms: 7000 },
         { type: "highlight", at: { kind: "room", id: "server" }, tone: "error", ms: 6000 },
         { type: "crowd", emote: "alert", count: 2, ms: 1800, excludeIds: [actor], near: { kind: "actor", actorId: actor } },
       );
@@ -208,11 +208,11 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
         actorId: actor,
         steps: [
           { op: "monitor", state: "error" },
-          { op: "pose", pose: "alert", ms: 1800, face: "down", status: `CI failed: ${event.title}` },
+          { op: "pose", pose: "alert", ms: 1800, face: "down", status: `${event.title} is down!` },
           { op: "emote", icon: "alert", ms: 2000 },
           { op: "say", text: trim(reason, 34), ms: 3000, tone: "error" },
-          { op: "pose", pose: "investigate", ms: 3000, status: "Investigating the CI failure" },
-          { op: "returnToDesk", status: "Fixing the failing build" },
+          { op: "pose", pose: "investigate", ms: 3000, status: "Blaming the vendor" },
+          { op: "returnToDesk", status: "Restarting everything" },
         ],
       });
       const ops = opsResponder(ctx, actor);
@@ -221,10 +221,10 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
           actorId: ops.id,
           steps: [
             { op: "emote", icon: "alert", ms: 1400 },
-            { op: "walk", to: { kind: "poi", id: "serverConsole" }, status: "Responding to the CI failure" },
-            { op: "pose", pose: "investigate", ms: 3600, face: "up", status: `Reading ${event.title} logs` },
-            { op: "say", text: "Checking the runner logs…", ms: 2600 },
-            { op: "walk", to: { kind: "poi", id: "serverRacks" }, status: "Inspecting the build servers" },
+            { op: "walk", to: { kind: "poi", id: "serverConsole" }, status: "Running to the IT room" },
+            { op: "pose", pose: "investigate", ms: 3600, face: "up", status: `Shouting at ${event.title}` },
+            { op: "say", text: "Have you tried restarting?", ms: 2600 },
+            { op: "walk", to: { kind: "poi", id: "serverRacks" }, status: "Checking the plugs" },
             { op: "pose", pose: "investigate", ms: 2600, face: "up" },
             { op: "returnToDesk" },
           ],
@@ -234,7 +234,7 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
     }
 
     case "ci_success": {
-      push(`${event.title} passed`, "success");
+      push(`${event.title} back up`, "success");
       focus = { kind: "room", id: "server" };
       effects.push(
         { type: "server.status", status: "success", label: event.title },
@@ -245,7 +245,7 @@ export function mapEventToAnimation(event: DevEvent, ctx: MappingContext): Anima
         steps: [
           { op: "monitor", state: "normal" },
           { op: "emote", icon: "check", ms: 1800 },
-          { op: "say", text: `${trim(event.title, 22)} is green ✓`, ms: 2600, tone: "success" },
+          { op: "say", text: `${trim(event.title, 22)} is back ✓`, ms: 2600, tone: "success" },
         ],
       });
       break;

@@ -1,12 +1,14 @@
 "use client";
 
-import { ChevronDown, History, Pause, Play, Radio, Users, Zap, User } from "lucide-react";
+import { ChevronDown, DoorOpen, History, Pause, Play, Radio, Users, Zap, User } from "lucide-react";
+import { useGame } from "@/game/store";
+import { openExitDoor } from "@/game/runtime";
 import { DEV_EVENT_TYPES, EVENT_LABELS } from "@/events/types";
 import { devFor, useWorkspace } from "@/data/workspace";
 import { rebuildOfficeWithNewTeam } from "@/runtime/bootstrap";
 import { useApp } from "@/store/appStore";
 import { setSimulationRunning, setSimulationSpeed, triggerEvent } from "@/runtime/actions";
-import { Avatar, Badge, EventIcon, cx } from "@/components/ui/primitives";
+import { Avatar, EventIcon, cx } from "@/components/ui/primitives";
 import { MenuItem, Popover } from "@/components/ui/Popover";
 import { useState } from "react";
 
@@ -37,7 +39,7 @@ function LiveControls() {
   );
 }
 
-/** Bottom toolbar: play/pause the simulation and trigger sample GitHub events (mock mode). */
+/** Bottom toolbar: office buzz controls, office drama and ending the workday. */
 export function EventControls() {
   const mode = useApp((s) => s.mode);
   return mode === "github" ? <LiveControls /> : <MockControls />;
@@ -49,6 +51,9 @@ function MockControls() {
   const speed = useApp((s) => s.simulation.speed);
   const [actorId, setActorId] = useState<string>("");
   const actor = actorId ? devFor(actorId) : undefined;
+  const phase = useGame((g) => g.phase);
+  const pending = useGame((g) => g.pendingEvent);
+  const colleagues = ws.team.filter((d) => !d.isPlayer && d.repoIds.length > 0);
 
   return (
     <div className="absolute bottom-3 left-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-xl border border-ink-600 bg-ink-900/92 p-1.5 shadow-xl shadow-black/40 backdrop-blur">
@@ -59,10 +64,10 @@ function MockControls() {
           "flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition",
           running ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25" : "bg-ink-700 text-ink-100 hover:bg-ink-600",
         )}
-        title={running ? "Pause the mock event simulation" : "Resume the mock event simulation"}
+        title={running ? "Pause the office buzz (colleagues stop generating updates)" : "Resume the office buzz"}
       >
         {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-        <span className="hidden md:inline">{running ? "Pause" : "Play"}</span>
+        <span className="hidden md:inline">{running ? "Buzz on" : "Buzz off"}</span>
       </button>
 
       <div className="hidden items-center rounded-lg bg-ink-800 p-0.5 sm:flex" role="group" aria-label="Simulation speed">
@@ -72,7 +77,7 @@ function MockControls() {
             type="button"
             onClick={() => setSimulationSpeed(s)}
             className={cx("h-8 rounded-md px-2 text-xs font-semibold transition", speed === s ? "bg-ink-600 text-white" : "text-ink-400 hover:text-ink-200")}
-            title={`Events ${s}x as often`}
+            title={`Office drama ${s}x as often`}
           >
             {s}x
           </button>
@@ -92,7 +97,7 @@ function MockControls() {
             className={cx("flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white transition", open ? "bg-brand-500" : "bg-brand-500/85 hover:bg-brand-500")}
           >
             <Zap className="h-4 w-4" />
-            Trigger event
+            <span className="hidden sm:inline">Stir up drama</span>
             <ChevronDown className="h-4 w-4 opacity-70" />
           </button>
         )}
@@ -100,7 +105,7 @@ function MockControls() {
         {(close) => (
           <div>
             <div className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-400">
-              Sample GitHub event {actor ? `as ${actor.name.split(" ")[0]}` : "(random developer)"}
+              Office happening {actor ? `starring ${actor.name.split(" ")[0]}` : "(random colleague)"}
             </div>
             {DEV_EVENT_TYPES.map((t) => (
               <MenuItem
@@ -144,9 +149,9 @@ function MockControls() {
                 close();
               }}
             >
-              <User className="h-4 w-4" /> Random developer
+              <User className="h-4 w-4" /> Random colleague
             </MenuItem>
-            {ws.team.map((d) => (
+            {colleagues.map((d) => (
               <MenuItem
                 key={d.id}
                 active={actorId === d.id}
@@ -166,9 +171,17 @@ function MockControls() {
         )}
       </Popover>
 
-      <Badge tone="mock" className="mx-1 hidden md:inline-flex">
-        Mock
-      </Badge>
+      <div className="mx-0.5 h-6 w-px bg-ink-700" />
+      <button
+        type="button"
+        onClick={openExitDoor}
+        disabled={phase !== "playing" || !!pending}
+        className="flex h-9 items-center gap-2 rounded-lg bg-amber-500/15 px-3 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+        title="Go to the main door to punch out"
+      >
+        <DoorOpen className="h-4 w-4" />
+        <span className="hidden md:inline">End day</span>
+      </button>
     </div>
   );
 }

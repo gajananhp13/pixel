@@ -40,7 +40,7 @@ export class Character {
   running: Running = null;
   bubble: { text: string; tone: Tone; until: number } | null = null;
   emote: { icon: EmoteIcon; until: number; start: number } | null = null;
-  status = "Coding at desk";
+  status = "Working at desk";
   monitor: "normal" | "error" = "normal";
   highlightUntil = 0;
   nextAmbientAt = 0;

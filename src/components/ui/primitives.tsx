@@ -1,17 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import {
-  CircleCheck,
-  CircleDot,
-  CircleX,
-  GitCommitHorizontal,
-  GitMerge,
-  GitPullRequest,
-  GitPullRequestArrow,
-  TriangleAlert,
-  Bug,
-} from "lucide-react";
+import { CircleCheck, ClipboardPen, Hourglass, Pin, Stamp, TriangleAlert, Truck, Wifi, WifiOff } from "lucide-react";
 import type { DevEventType, Severity } from "@/events/types";
 import type { Developer } from "@/data/types";
 import { renderPortrait } from "@/engine/render/SpriteFactory";
@@ -68,23 +58,23 @@ export const SEVERITY_TEXT: Record<Severity, string> = {
 export function EventIcon({ type, className = "h-4 w-4" }: { type: DevEventType; className?: string }) {
   switch (type) {
     case "commit_pushed":
-      return <GitCommitHorizontal className={cx(className, "text-sky-300")} />;
+      return <ClipboardPen className={cx(className, "text-sky-300")} />;
     case "pr_opened":
-      return <GitPullRequest className={cx(className, "text-sky-300")} />;
+      return <Hourglass className={cx(className, "text-sky-300")} />;
     case "pr_approved":
-      return <GitPullRequestArrow className={cx(className, "text-emerald-300")} />;
+      return <Stamp className={cx(className, "text-emerald-300")} />;
     case "pr_merged":
-      return <GitMerge className={cx(className, "text-brand-300")} />;
+      return <Truck className={cx(className, "text-brand-300")} />;
     case "merge_conflict":
       return <TriangleAlert className={cx(className, "text-red-300")} />;
     case "issue_created":
-      return <Bug className={cx(className, "text-amber-300")} />;
+      return <Pin className={cx(className, "text-amber-300")} />;
     case "issue_closed":
-      return <CircleDot className={cx(className, "text-emerald-300")} />;
-    case "ci_success":
       return <CircleCheck className={cx(className, "text-emerald-300")} />;
+    case "ci_success":
+      return <Wifi className={cx(className, "text-emerald-300")} />;
     case "ci_failure":
-      return <CircleX className={cx(className, "text-red-300")} />;
+      return <WifiOff className={cx(className, "text-red-300")} />;
   }
 }
 

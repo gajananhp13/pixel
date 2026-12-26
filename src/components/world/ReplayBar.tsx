@@ -19,7 +19,7 @@ export function ReplayBar() {
   return (
     <div className="absolute bottom-3 left-1/2 z-30 w-[min(640px,calc(100%-1.5rem))] -translate-x-1/2 rounded-xl border border-sky-500/40 bg-ink-900/95 p-2.5 shadow-xl shadow-black/40 backdrop-blur">
       <div className="flex items-center gap-2">
-        <Badge tone="info">Replay</Badge>
+        <Badge tone="info">CCTV replay</Badge>
         <button
           type="button"
           onClick={() => (replay.playing ? replayController.pause() : replayController.play())}

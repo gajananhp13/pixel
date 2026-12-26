@@ -1,18 +1,28 @@
 import { COLS, DOORS, FURNITURE, ROOMS, ROWS, T, WALLS, workstationFurniture, type FurnitureDef } from "./officeLayout";
+import { TILE_PAINT } from "./mapEdits";
 
 /** Walkability grid derived from rooms, walls and furniture footprints. */
 export class TileMap {
   readonly cols = COLS;
   readonly rows = ROWS;
-  private walkable: Uint8Array;
-  readonly furniture: FurnitureDef[];
+  private walkable = new Uint8Array(COLS * ROWS);
+  furniture: FurnitureDef[] = [];
 
   constructor() {
-    this.walkable = new Uint8Array(COLS * ROWS);
+    this.rebuild();
+  }
+
+  /** Recompute walkability from the (possibly edited) layout. */
+  rebuild() {
+    this.walkable.fill(0);
     for (const room of ROOMS) this.fill(room.rect.x, room.rect.y, room.rect.w, room.rect.h, 1);
     for (const d of DOORS) this.set(d.tx, d.ty, 1);
     for (const w of WALLS) this.fill(w.rect.x, w.rect.y, w.rect.w, w.rect.h, 0);
     for (const d of DOORS) this.set(d.tx, d.ty, 1);
+    for (const [k, paint] of TILE_PAINT) {
+      const [x, y] = k.split(",").map(Number);
+      this.set(x, y, paint.wall ? 0 : 1);
+    }
     this.furniture = [...FURNITURE, ...workstationFurniture()];
     for (const item of this.furniture) {
       for (const b of item.blocks ?? []) this.fill(b.x, b.y, b.w, b.h, 0);

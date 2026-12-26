@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { BRAND } from "@/game/copy";
 
 export const metadata: Metadata = {
-  title: "Pixel Developer World",
-  description: "An interactive pixel-art office that visualizes software development activity.",
+  title: BRAND.product,
+  description: BRAND.description,
 };
 
 export const viewport: Viewport = {

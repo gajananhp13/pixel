@@ -3,10 +3,11 @@
  * Pure data, measured in tiles (T = 32px) unless a field says px.
  */
 import type { Dir, PoiId, RoomId } from "@/animation/types";
+import { PLAYER_DESK } from "@/game/copy";
 
 export const T = 32;
 export const COLS = 46;
-export const ROWS = 29;
+export const ROWS = 41;
 export const WORLD_W = COLS * T;
 export const WORLD_H = ROWS * T;
 
@@ -41,6 +42,8 @@ export interface FurnitureDef {
   fx: number;
   fy: number;
   flipX?: boolean;
+  /** Clockwise rotation in degrees (map editor). */
+  rotation?: 0 | 90 | 180 | 270;
   /** Draw scale (default 1). */
   scale?: number;
   blocks?: TileRect[];
@@ -105,8 +108,8 @@ export interface WindowDef {
 export const ROOMS: RoomDef[] = [
   {
     id: "review",
-    name: "Code Review Room",
-    description: "Pull requests are presented on the big screen and discussed around the table.",
+    name: "Lala Sir's Cabin",
+    description: "The founder's cabin. Approvals, urgent tasks and life lessons are handed out across this desk.",
     rect: { x: 1, y: 4, w: 11, h: 10 },
     floor: "floor.tile-gray",
     accent: "#a78bfa",
@@ -114,8 +117,8 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "devfloor",
-    name: "Dev Floor",
-    description: "Open-plan engineering floor with workstations, the main branch board and the activity board.",
+    name: "Work Floor",
+    description: "Open-plan floor with everyone's desks, the project progress board and the daily updates board.",
     rect: { x: 13, y: 4, w: 20, h: 24 },
     floor: "floor.wood-light",
     accent: "#60a5fa",
@@ -124,7 +127,7 @@ export const ROOMS: RoomDef[] = [
   {
     id: "meeting",
     name: "Meeting Room",
-    description: "Stand-ups, planning and the issue board.",
+    description: "Status meetings that could have been an email, and the company noticeboard.",
     rect: { x: 34, y: 4, w: 11, h: 10 },
     floor: "floor.wood-warm",
     accent: "#fbbf24",
@@ -132,8 +135,8 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "lounge",
-    name: "Lounge",
-    description: "Coffee, snacks and a foosball table.",
+    name: "Chai Pantry",
+    description: "Shankar's chai counter, tiffin table and the office's real decision-making centre.",
     rect: { x: 1, y: 17, w: 11, h: 11 },
     floor: "floor.tile-cream",
     accent: "#f472b6",
@@ -141,19 +144,37 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "server",
-    name: "Server Room",
-    description: "Build runners and deployment servers. CI/CD status shows here.",
+    name: "IT & CCTV Room",
+    description: "Servers, the IT helpdesk and the CCTV monitor Lala Sir checks more than his email.",
     rect: { x: 34, y: 17, w: 11, h: 11 },
     floor: "floor.server-grid",
     accent: "#34d399",
     label: { x: 39.5 * T, y: 27.4 * T },
   },
+  {
+    id: "cafeteria",
+    name: "Cafeteria",
+    description: "Subsidised thalis, a samosa counter and long tables where lunch plans become office politics.",
+    rect: { x: 1, y: 31, w: 20, h: 9 },
+    floor: "floor.tile-pattern",
+    accent: "#fb923c",
+    label: { x: 10.5 * T, y: 39.6 * T },
+  },
+  {
+    id: "reception",
+    name: "Reception",
+    description: "The front door of Lala Technologies. Kavita checks you in, signs for couriers and knows who came late.",
+    rect: { x: 22, y: 31, w: 23, h: 9 },
+    floor: "floor.herringbone",
+    accent: "#38bdf8",
+    label: { x: 28 * T, y: 39.6 * T },
+  },
 ];
 
 export const ROOM_BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r])) as Record<RoomId, RoomDef>;
 
-/** Door openings in the vertical walls (floor tiles using the dev floor texture). */
-export const DOORS: { tx: number; ty: number }[] = [
+/** Door openings (floor tiles; `floor` overrides the dev floor texture). */
+export const DOORS: { tx: number; ty: number; floor?: string }[] = [
   { tx: 12, ty: 11 },
   { tx: 12, ty: 12 },
   { tx: 12, ty: 23 },
@@ -162,7 +183,35 @@ export const DOORS: { tx: number; ty: number }[] = [
   { tx: 33, ty: 12 },
   { tx: 33, ty: 23 },
   { tx: 33, ty: 24 },
+  // pantry -> cafeteria and work floor -> reception (through the row-28 wall and its face)
+  ...[28, 29, 30].flatMap((ty) => [
+    { tx: 6, ty, floor: "floor.tile-cream" },
+    { tx: 7, ty, floor: "floor.tile-cream" },
+    { tx: 24, ty },
+    { tx: 25, ty },
+  ]),
+  // cafeteria <-> reception
+  { tx: 21, ty: 35, floor: "floor.tile-pattern" },
+  { tx: 21, ty: 36, floor: "floor.tile-pattern" },
 ];
+
+/** Vertical door frames (top tile of a 2-tile opening). */
+export const DOOR_FRAMES_V: { tx: number; ty: number }[] = [
+  { tx: 12, ty: 11 },
+  { tx: 12, ty: 23 },
+  { tx: 33, ty: 11 },
+  { tx: 33, ty: 23 },
+  { tx: 21, ty: 35 },
+];
+
+/** Horizontal door openings: left tile, 2 tiles wide, from the wall cap down through its face. */
+export const DOOR_FRAMES_H: { tx: number; ty: number; h: number }[] = [
+  { tx: 6, ty: 28, h: 3 },
+  { tx: 24, ty: 28, h: 3 },
+];
+
+/** The building's main entrance, in the south exterior wall (tiles; not walkable). */
+export const MAIN_ENTRANCE = { tx: 32, ty: 40, w: 3 };
 
 // ---------------------------------------------------------------------------
 // Walls
@@ -178,6 +227,13 @@ export const WALLS: WallDef[] = [
   { rect: { x: 0, y: 0, w: 1, h: ROWS }, kind: "cap" },
   { rect: { x: COLS - 1, y: 0, w: 1, h: ROWS }, kind: "cap" },
   { rect: { x: 0, y: ROWS - 1, w: COLS, h: 1 }, kind: "cap" },
+  // old south wall (row 28), now the partition to the cafeteria and reception
+  { rect: { x: 0, y: 28, w: COLS, h: 1 }, kind: "cap" },
+  { rect: { x: 1, y: 29, w: 20, h: 2 }, kind: "face", texture: "wall.white-stripe" },
+  { rect: { x: 22, y: 29, w: 23, h: 2 }, kind: "face", texture: "wall.white" },
+  // cafeteria / reception partition (col 21) with a door at rows 35-36
+  { rect: { x: 21, y: 28, w: 1, h: 7 }, kind: "cap" },
+  { rect: { x: 21, y: 37, w: 1, h: 3 }, kind: "cap" },
   // west partition (col 12) with two doors
   { rect: { x: 12, y: 0, w: 1, h: 11 }, kind: "cap" },
   { rect: { x: 12, y: 13, w: 1, h: 10 }, kind: "cap" },
@@ -244,7 +300,7 @@ export const WORKSTATION_BY_ID = Object.fromEntries(WORKSTATIONS.map((w) => [w.i
 export const POIS: PoiDef[] = [
   {
     id: "branchBoard",
-    name: "Main Branch Board",
+    name: "Project Progress Board",
     room: "devfloor",
     slots: [
       { tx: 19, ty: 4, face: "up" },
@@ -254,11 +310,11 @@ export const POIS: PoiDef[] = [
       { tx: 21, ty: 5, face: "up" },
     ],
     anchor: { x: 19.5 * T, y: 2.5 * T },
-    description: "Live graph of commits on main and merging feature branches.",
+    description: "Every project's tasks moving toward delivery (or not).",
   },
   {
     id: "activityBoard",
-    name: "GitHub Activity Board",
+    name: "Daily Updates Board",
     room: "devfloor",
     slots: [
       { tx: 27, ty: 4, face: "up" },
@@ -266,11 +322,11 @@ export const POIS: PoiDef[] = [
       { tx: 28, ty: 4, face: "up" },
     ],
     anchor: { x: 27.5 * T, y: 2.5 * T },
-    description: "Scrolling list of the most recent repository events.",
+    description: "Scrolling list of what everyone in the office just did.",
   },
   {
     id: "reviewScreen",
-    name: "Review Screen",
+    name: "Lala Sir's TV",
     room: "review",
     slots: [
       { tx: 6, ty: 8, face: "up" },
@@ -279,11 +335,11 @@ export const POIS: PoiDef[] = [
       { tx: 4, ty: 8, face: "up" },
     ],
     anchor: { x: 6.5 * T, y: 5 * T },
-    description: "Shows the pull request currently under review.",
+    description: "Approval requests on one channel, motivational videos on the other.",
   },
   {
     id: "reviewTable",
-    name: "Review Table",
+    name: "Lala Sir's Desk",
     room: "review",
     slots: [
       { tx: 4, ty: 11, face: "right" },
@@ -292,11 +348,11 @@ export const POIS: PoiDef[] = [
       { tx: 5, ty: 12, face: "up" },
     ],
     anchor: { x: 6.5 * T, y: 10.5 * T },
-    description: "Where authors and reviewers discuss changes.",
+    description: "Request approvals, receive 'urgent' tasks, manage your reputation.",
   },
   {
     id: "issueBoard",
-    name: "Issue Board",
+    name: "Noticeboard",
     room: "meeting",
     slots: [
       { tx: 37, ty: 4, face: "up" },
@@ -305,11 +361,11 @@ export const POIS: PoiDef[] = [
       { tx: 39, ty: 4, face: "up" },
     ],
     anchor: { x: 37.6 * T, y: 2.4 * T },
-    description: "Every open issue is pinned here as a sticky note.",
+    description: "Company notices, rules and complaints, pinned as sticky notes.",
   },
   {
     id: "meetingSofa",
-    name: "Meeting Sofa",
+    name: "Meeting Room Sofa",
     room: "meeting",
     slots: [
       { tx: 37, ty: 12, face: "up" },
@@ -319,11 +375,11 @@ export const POIS: PoiDef[] = [
       { tx: 43, ty: 12, face: "left" },
     ],
     anchor: { x: 39.5 * T, y: 9.5 * T },
-    description: "Planning and stand-up spot.",
+    description: "Where the daily status meeting happens. Speak, take notes or challenge the scope.",
   },
   {
     id: "serverRacks",
-    name: "Build Servers",
+    name: "CCTV & Server Racks",
     room: "server",
     slots: [
       { tx: 38, ty: 20, face: "up" },
@@ -331,22 +387,22 @@ export const POIS: PoiDef[] = [
       { tx: 40, ty: 20, face: "up" },
     ],
     anchor: { x: 38.5 * T, y: 19.5 * T },
-    description: "CI runners. They flash red when a workflow fails.",
+    description: "The servers, and the CCTV monitor. They flash red when something goes down.",
   },
   {
     id: "serverConsole",
-    name: "Ops Console",
+    name: "IT Helpdesk",
     room: "server",
     slots: [
       { tx: 43, ty: 26, face: "up" },
       { tx: 42, ty: 26, face: "up" },
     ],
     anchor: { x: 43 * T, y: 24.5 * T },
-    description: "Deployment logs and pipeline controls.",
+    description: "Raise a ticket. Wait. Raise another ticket.",
   },
   {
     id: "coffee",
-    name: "Water & Coffee",
+    name: "Chai Counter",
     room: "lounge",
     slots: [
       { tx: 7, ty: 19, face: "up" },
@@ -355,11 +411,11 @@ export const POIS: PoiDef[] = [
       { tx: 5, ty: 19, face: "up" },
     ],
     anchor: { x: 7.5 * T, y: 18 * T },
-    description: "Refill station.",
+    description: "Shankar's chai. Restores energy. Comes with free gossip.",
   },
   {
     id: "lounge",
-    name: "Lounge Table",
+    name: "Pantry Table",
     room: "lounge",
     slots: [
       { tx: 4, ty: 21, face: "right" },
@@ -368,7 +424,7 @@ export const POIS: PoiDef[] = [
       { tx: 7, ty: 24, face: "up" },
     ],
     anchor: { x: 6.5 * T, y: 22 * T },
-    description: "Casual chats.",
+    description: "Tiffin, gossip and long lunches.",
   },
   {
     id: "huddle",
@@ -382,7 +438,7 @@ export const POIS: PoiDef[] = [
       { tx: 18, ty: 17, face: "down" },
     ],
     anchor: { x: 17.5 * T, y: 19 * T },
-    description: "Quick design discussions and pairing.",
+    description: "Quick syncs with the team.",
   },
   {
     id: "pairing",
@@ -395,15 +451,95 @@ export const POIS: PoiDef[] = [
       { tx: 29, ty: 18, face: "up" },
     ],
     anchor: { x: 27 * T, y: 17 * T },
-    description: "Two shared desks for pair programming.",
+    description: "Shared desks where Amit fixes your code in 10 minutes.",
   },
   {
     id: "aiTerminal",
-    name: "AI Assistant Terminal",
+    name: "Office ChatBot Kiosk",
     room: "devfloor",
     slots: [{ tx: 31, ty: 19, face: "up" }],
     anchor: { x: 31.5 * T, y: 17 * T },
-    description: "Placeholder for the Phase 3 AI developer assistant.",
+    description: "Lala Sir's 'digital transformation' initiative. Trained on WhatsApp forwards.",
+  },
+  {
+    id: "myDesk",
+    name: "Your Desk (B3)",
+    room: "devfloor",
+    slots: [{ tx: 20, ty: 10, face: "down" }],
+    anchor: { x: 19 * T + 40, y: 12 * T },
+    description: "Desk B3: a squeaky chair, a computer and someone's old tiffin in the drawer.",
+  },
+  {
+    id: "exitDoor",
+    name: "Biometric & Main Door",
+    room: "reception",
+    slots: [{ tx: 33, ty: 38, face: "down" }, { tx: 34, ty: 38, face: "down" }],
+    anchor: { x: 33.5 * T, y: 39.5 * T },
+    description: "Punch in, punch out. Leaving before Lala Sir is a bold career move.",
+  },
+  {
+    id: "receptionDesk",
+    name: "Reception Desk",
+    room: "reception",
+    slots: [
+      { tx: 33, ty: 36, face: "up" },
+      { tx: 32, ty: 36, face: "up" },
+      { tx: 34, ty: 36, face: "up" },
+      { tx: 35, ty: 36, face: "up" },
+    ],
+    anchor: { x: 33.5 * T, y: 33.5 * T },
+    description: "Visitor register, courier pile and a bowl of saunf. Kavita sees everyone who comes in late.",
+  },
+  {
+    id: "waitingArea",
+    name: "Waiting Sofa",
+    room: "reception",
+    slots: [
+      { tx: 27, ty: 37, face: "down" },
+      { tx: 24, ty: 37, face: "down" },
+      { tx: 28, ty: 36, face: "left" },
+    ],
+    anchor: { x: 25 * T, y: 38.5 * T },
+    description: "Where candidates wait for interviews and clients wait for demos that are 'almost ready'.",
+  },
+  {
+    id: "awardsShelf",
+    name: "Awards Shelf",
+    room: "reception",
+    slots: [
+      { tx: 42, ty: 36, face: "up" },
+      { tx: 43, ty: 36, face: "up" },
+    ],
+    anchor: { x: 42.5 * T, y: 33.5 * T },
+    description: "'Best Emerging Startup — Ward No. 7, 2016'. Polished every morning by Shankar.",
+  },
+  {
+    id: "cafeCounter",
+    name: "Food Counter",
+    room: "cafeteria",
+    slots: [
+      { tx: 14, ty: 34, face: "up" },
+      { tx: 13, ty: 34, face: "up" },
+      { tx: 15, ty: 34, face: "up" },
+      { tx: 16, ty: 34, face: "up" },
+    ],
+    anchor: { x: 14.5 * T, y: 32.5 * T },
+    description: "Thali, samosa and 'chinese bhel'. Subsidised by Lala Sir, deducted from nobody knows where.",
+  },
+  {
+    id: "cafeTables",
+    name: "Cafeteria Tables",
+    room: "cafeteria",
+    slots: [
+      { tx: 7, ty: 37, face: "right" },
+      { tx: 12, ty: 37, face: "left" },
+      { tx: 1, ty: 37, face: "right" },
+      { tx: 6, ty: 37, face: "left" },
+      { tx: 13, ty: 37, face: "right" },
+      { tx: 18, ty: 37, face: "left" },
+    ],
+    anchor: { x: 10.5 * T, y: 37 * T },
+    description: "Long lunch tables. Who you sit with here matters more than your appraisal form.",
   },
 ];
 
@@ -446,11 +582,11 @@ export const FURNITURE: FurnitureDef[] = [
   // lower floor decor
   { id: "df-bookcase-low", sprite: "fur.bookcase-low", fx: 15 * T, fy: 27.95 * T, blocks: [{ x: 13, y: 26, w: 3, h: 2 }] },
   { id: "df-display", sprite: "fur.display-shelf", fx: 17.5 * T, fy: 27.95 * T, blocks: [{ x: 16, y: 26, w: 3, h: 2 }] },
-  { id: "df-lockers", sprite: "fur.lockers", fx: 21 * T, fy: 27.95 * T, blocks: [{ x: 19, y: 26, w: 4, h: 2 }] },
+  { id: "df-lockers", sprite: "fur.lockers", fx: 21 * T, fy: 27.95 * T, blocks: [{ x: 19, y: 26, w: 4, h: 2 }], interact: { kind: "poi", id: "exitDoor" } },
   { id: "df-plant-s1", sprite: "plant.26", ...f(23.5, 27.9), blocks: [{ x: 23, y: 27, w: 1, h: 1 }] },
   { id: "df-sofa", sprite: "obj.sofa-blue", fx: 28.7 * T, fy: 27.85 * T, blocks: [{ x: 27, y: 26, w: 4, h: 2 }] },
   { id: "df-plant-s2", sprite: "plant.31", ...f(32.5, 27.9), blocks: [{ x: 32, y: 27, w: 1, h: 1 }] },
-  { id: "df-plant-s3", sprite: "plant.38", ...f(25.5, 27.9), blocks: [{ x: 25, y: 27, w: 1, h: 1 }] },
+  { id: "df-plant-s3", sprite: "plant.38", ...f(26.5, 27.9), blocks: [{ x: 26, y: 27, w: 1, h: 1 }] },
   { id: "df-bench", sprite: "obj.bench", ...f(28.5, 23.9) },
   { id: "df-plant-w", sprite: "plant.44", ...f(13.5, 21.9), blocks: [{ x: 13, y: 21, w: 1, h: 1 }] },
 
@@ -481,6 +617,33 @@ export const FURNITURE: FurnitureDef[] = [
   { id: "sv-copier", sprite: "obj.copier-large", fx: 36 * T, fy: 27.95 * T, blocks: [{ x: 35, y: 26, w: 2, h: 2 }] },
   { id: "sv-box-1", sprite: "obj.box", ...f(38.5, 27.9) },
   { id: "sv-box-2", sprite: "obj.box", ...f(39.3, 27.9) },
+
+  // ---- Cafeteria
+  { id: "cf-counter", sprite: "fur.counter-marble", fx: 14.5 * T, fy: 33.95 * T, blocks: [{ x: 12, y: 32, w: 5, h: 2 }], interact: { kind: "poi", id: "cafeCounter" } },
+  { id: "cf-snack", sprite: "obj.snack-machine", fx: 18.5 * T, fy: 32.9 * T, blocks: [{ x: 17, y: 31, w: 3, h: 2 }], interact: { kind: "poi", id: "cafeCounter" } },
+  { id: "cf-fridge", sprite: "obj.fridge", ...f(10.5, 32.9), blocks: [{ x: 10, y: 31, w: 1, h: 2 }] },
+  { id: "cf-cooler", sprite: "obj.water-cooler", ...f(1.5, 32.9), blocks: [{ x: 1, y: 31, w: 1, h: 2 }] },
+  { id: "cf-plant-1", sprite: "plant.21", ...f(4.5, 31.95), blocks: [{ x: 4, y: 31, w: 1, h: 1 }] },
+  { id: "cf-plant-2", sprite: "plant.08", ...f(19.5, 39.9), blocks: [{ x: 19, y: 39, w: 1, h: 1 }] },
+  ...[2, 8, 14].flatMap((tx) => [
+    { id: `cf-table-${tx}`, sprite: "obj.table-wood", fx: (tx + 1.5) * T, fy: 38.3 * T, blocks: [{ x: tx, y: 36, w: 3, h: 2 }], interact: { kind: "poi" as const, id: "cafeTables" as const } },
+    { id: `cf-stool-l-${tx}`, sprite: "fur.stool-cyan", ...f(tx - 0.5, 38.1) },
+    { id: `cf-stool-r-${tx}`, sprite: "fur.stool-orange", ...f(tx + 4.5, 38.1) },
+  ]),
+  { id: "cf-trash", sprite: "obj.trash", ...f(1.5, 39.9) },
+
+  // ---- Reception
+  { id: "rc-desk", sprite: "fur.counter-marble", fx: 33.5 * T, fy: 34.95 * T, blocks: [{ x: 31, y: 33, w: 5, h: 2 }], interact: { kind: "poi", id: "receptionDesk" } },
+  { id: "rc-cabinet", sprite: "fur.cabinet", fx: 29 * T, fy: 32.9 * T, blocks: [{ x: 28, y: 31, w: 2, h: 2 }] },
+  { id: "rc-sofa", sprite: "obj.sofa-blue", fx: 25.7 * T, fy: 39.85 * T, blocks: [{ x: 24, y: 38, w: 4, h: 2 }], interact: { kind: "poi", id: "waitingArea" } },
+  { id: "rc-table", sprite: "fur.stool-orange", ...f(28.5, 39.4) },
+  { id: "rc-awards", sprite: "fur.bookshelf-wide", fx: 42.5 * T, fy: 34.95 * T, blocks: [{ x: 41, y: 33, w: 3, h: 2 }], interact: { kind: "poi", id: "awardsShelf" } },
+  { id: "rc-plant-1", sprite: "plant.12", ...f(22.5, 31.95), blocks: [{ x: 22, y: 31, w: 1, h: 1 }] },
+  { id: "rc-plant-2", sprite: "plant.44", ...f(44.5, 31.95), blocks: [{ x: 44, y: 31, w: 1, h: 1 }] },
+  { id: "rc-plant-3", sprite: "plant.03", ...f(30.5, 39.9), blocks: [{ x: 30, y: 39, w: 1, h: 1 }] },
+  { id: "rc-plant-4", sprite: "plant.31", ...f(36.5, 39.9), blocks: [{ x: 36, y: 39, w: 1, h: 1 }] },
+  { id: "rc-guard-desk", sprite: "fur.long-desk-cream", fx: 40 * T, fy: 39.95 * T, blocks: [{ x: 38, y: 38, w: 4, h: 2 }], interact: { kind: "poi", id: "exitDoor" } },
+  { id: "rc-extinguisher", sprite: "obj.extinguisher", ...f(44.5, 39.9) },
 ];
 
 /** Desks/computers/chairs generated for every workstation. */
@@ -496,6 +659,7 @@ export function workstationFurniture(): FurnitureDef[] {
       fy: y + 64,
       blocks: [{ x: ws.tx, y: ws.ty, w: 2, h: 2 }],
       tag: `desk:${ws.id}`,
+      ...(ws.id === PLAYER_DESK ? { interact: { kind: "poi" as const, id: "myDesk" as const } } : {}),
     });
     if (ws.facing === "up") {
       out.push({ id: `${ws.id}-chair`, sprite: "obj.chair-back", fx: ws.seat.x, fy: ws.seat.y + 26, tag: `chair:${ws.id}` });

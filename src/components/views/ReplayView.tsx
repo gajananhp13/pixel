@@ -37,8 +37,8 @@ export function ReplayView() {
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6">
       <ViewHeader
-        title="Replay"
-        subtitle="Play past events back through the office, in order, with the same animations as live events. Replayed events are not added to the feed again."
+        title="CCTV Footage"
+        subtitle="Shankar rewinds the CCTV: past office happenings play back in order, with the same animations. Replays are not pinned to the noticeboard again."
         icon={<History className="h-5 w-5" />}
       />
 
@@ -61,7 +61,7 @@ export function ReplayView() {
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-400">Event types</div>
+              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-400">What to watch</div>
               <FeedFilterTabs value={filter} onChange={setFilter} />
             </div>
             <div>
@@ -72,7 +72,7 @@ export function ReplayView() {
           <div className="flex flex-col items-stretch justify-end gap-2 sm:w-48">
             <div className="text-sm text-ink-300">
               <span className="text-2xl font-semibold text-white">{selected.length}</span> events
-              <div className="text-xs text-ink-400">{repoId === "all" ? "all repositories" : repoShort(repoId)}</div>
+              <div className="text-xs text-ink-400">{repoId === "all" ? "all projects" : repoShort(repoId)}</div>
             </div>
             <button
               type="button"
@@ -92,7 +92,7 @@ export function ReplayView() {
       </section>
 
       <section className="mt-4 rounded-xl border border-ink-700 bg-ink-850">
-        <h2 className="border-b border-ink-700 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-400">Replay timeline (oldest first)</h2>
+        <h2 className="border-b border-ink-700 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-400">Footage timeline (oldest first)</h2>
         {selected.length === 0 ? <p className="py-10 text-center text-sm text-ink-400">No events in this range.</p> : null}
         <ol className="relative p-4 pl-8">
           <span className="absolute bottom-4 left-[19px] top-4 w-px bg-ink-700" />

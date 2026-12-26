@@ -35,6 +35,10 @@ export interface Developer {
   avatarUrl?: string;
   /** Bots (dependabot, github-actions…) never get a desk. */
   isBot?: boolean;
+  /** The player's own avatar: never wanders off on its own. */
+  isPlayer?: boolean;
+  /** Standing spot for people without a workstation (founder, office assistant). */
+  home?: { tx: number; ty: number; face: "up" | "down" | "left" | "right" };
 }
 
 export interface Repository {

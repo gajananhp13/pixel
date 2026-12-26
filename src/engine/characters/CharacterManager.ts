@@ -10,22 +10,13 @@ import { findPath } from "../world/Pathfinder";
 import type { TileMap } from "../world/TileMap";
 import { POI_BY_ID, ROOM_BY_ID, T, WORKSTATION_BY_ID, type Workstation } from "../world/officeLayout";
 import { POSE_FPS } from "../render/SpriteFactory";
+import { CHAT_LINES, COFFEE_LINES } from "@/game/copy";
 
 const WALK_SPEED = 74; // px per second
-
-const CHAT_LINES = [
-  "Got a sec?",
-  "Lunch at 1?",
-  "That flaky test again…",
-  "Ship it!",
-  "Pair on this?",
-  "Hmm, interesting.",
-  "Did you see the PR?",
-  "Coffee first.",
-  "Let's split it up.",
-  "Nice refactor!",
-];
-const COFFEE_LINES = ["Refill time ☕", "Ahh, coffee.", "Hydration check!", "Brb, coffee"];
+/** Keyboard-controlled walking speed (px per second, independent of sim speed). */
+const PLAYER_SPEED = 120;
+/** How close (in tiles) a character must be to use something. */
+export const INTERACT_RANGE = 2.5;
 
 export interface CharacterStatus {
   id: string;
@@ -43,6 +34,9 @@ export class CharacterManager {
   speed = 1;
   onStatus: ((s: CharacterStatus) => void) | null = null;
   private lastStatus = new Map<string, string>();
+  /** The character steered by the keyboard (the player), if any. */
+  controlledId: string | null = null;
+  private input = { x: 0, y: 0 };
 
   constructor(
     team: Developer[],
@@ -58,9 +52,10 @@ export class CharacterManager {
         c.seatedAt = ws.id;
         c.setPose("type");
       } else {
-        const t = map.nearestWalkable(20, 15);
+        const t = dev.home ? map.nearestWalkable(dev.home.tx, dev.home.ty) : map.nearestWalkable(20, 15);
         c.x = t.tx * T + 16;
         c.y = t.ty * T + 22;
+        if (dev.home) c.dir = dev.home.face;
         c.setPose("idle");
       }
       c.animTime = Math.random() * 3;
@@ -91,7 +86,7 @@ export class CharacterManager {
   /** Make up to `count` nearby, non-busy characters react. */
   crowd(opts: { pose?: Pose; emote?: EmoteIcon; count: number; ms: number; excludeIds: string[]; near?: { x: number; y: number } }) {
     const candidates = this.characters
-      .filter((c) => !opts.excludeIds.includes(c.id) && !c.eventBusy)
+      .filter((c) => !opts.excludeIds.includes(c.id) && !c.eventBusy && !c.dev.isPlayer)
       .map((c) => ({ c, d: opts.near ? Math.hypot(c.x - opts.near.x, c.y - opts.near.y) : Math.random() }))
       .sort((a, b) => a.d - b.d)
       .slice(0, opts.count);
@@ -111,6 +106,143 @@ export class CharacterManager {
   highlight(id: string, ms: number) {
     const c = this.byId.get(id);
     if (c) c.highlightUntil = this.now + ms / 1000;
+  }
+
+  /** Put a character on a tile, standing (used when the player arrives at the office). */
+  placeAt(id: string, tx: number, ty: number, face: Dir) {
+    const c = this.byId.get(id);
+    if (!c) return;
+    c.queue = [];
+    c.running = null;
+    c.eventBusy = false;
+    c.seatedAt = null;
+    this.releaseSlot(c);
+    const t = this.map.nearestWalkable(tx, ty);
+    c.x = t.tx * T + 16;
+    c.y = t.ty * T + 22;
+    c.dir = face;
+    c.setPose("idle");
+  }
+
+  /** Keyboard direction for the controlled character (-1..1 on each axis). */
+  setInput(x: number, y: number) {
+    this.input = { x, y };
+  }
+
+  /** Sit a character at its own workstation (no walking). */
+  seat(id: string) {
+    const c = this.byId.get(id);
+    const ws = c ? WORKSTATION_BY_ID[c.dev.deskId] : undefined;
+    if (!c || !ws) return;
+    c.running = null;
+    this.releaseSlot(c);
+    this.arrive(c, ws.facing, ws.id);
+  }
+
+  /** Turn a character to face a target. */
+  faceToward(id: string, target: WorldTarget) {
+    const c = this.byId.get(id);
+    const p = this.pointOf(target);
+    if (!c || !p || c.isSeated) return;
+    const dx = p.x - c.x;
+    const dy = p.y + 20 - c.y;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    c.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+  }
+
+  /** Distance in tiles from a character to where a target can be used. */
+  distanceTo(id: string, target: WorldTarget): number {
+    const c = this.byId.get(id);
+    if (!c) return Infinity;
+    const d = (x: number, y: number) => Math.hypot(x - c.x, y - c.y) / T;
+    switch (target.kind) {
+      case "poi": {
+        const poi = POI_BY_ID[target.id];
+        if (!poi) return Infinity;
+        return Math.min(...poi.slots.map((s) => d(s.tx * T + 16, s.ty * T + 22)));
+      }
+      case "actor": {
+        const o = this.byId.get(target.actorId);
+        return o && o !== c ? d(o.x, o.y) : o === c ? 0 : Infinity;
+      }
+      case "desk": {
+        const owner = this.byId.get(target.actorId);
+        const ws = owner ? WORKSTATION_BY_ID[owner.dev.deskId] : undefined;
+        if (!ws) return Infinity;
+        if (c.seatedAt === ws.id) return 0;
+        return Math.min(d(ws.approach.tx * T + 16, ws.approach.ty * T + 22), d(ws.seat.x, ws.seat.y));
+      }
+      case "room": {
+        const r = ROOM_BY_ID[target.id];
+        const t = this.map.tileOf(c.x, c.y);
+        return r && t.tx >= r.rect.x && t.tx < r.rect.x + r.rect.w && t.ty >= r.rect.y && t.ty < r.rect.y + r.rect.h ? 0 : Infinity;
+      }
+    }
+  }
+
+  /** Nearest point of interest or other character within reach of `id`. */
+  nearestInteractable(id: string): { kind: "poi"; id: PoiId } | { kind: "character"; id: string } | null {
+    let best: { kind: "poi"; id: PoiId } | { kind: "character"; id: string } | null = null;
+    let bestD = INTERACT_RANGE;
+    for (const o of this.characters) {
+      if (o.id === id) continue;
+      const dd = this.distanceTo(id, { kind: "actor", actorId: o.id });
+      if (dd < bestD) {
+        bestD = dd;
+        best = { kind: "character", id: o.id };
+      }
+    }
+    for (const poi of Object.values(POI_BY_ID)) {
+      const dd = this.distanceTo(id, { kind: "poi", id: poi.id });
+      if (dd < bestD - 0.3) {
+        bestD = dd;
+        best = { kind: "poi", id: poi.id };
+      }
+    }
+    return best;
+  }
+
+  /** Can a character's feet stand at (x, y)? */
+  private canStand(x: number, y: number) {
+    const hw = 7;
+    const pts = [
+      [x - hw, y - 8],
+      [x + hw, y - 8],
+      [x - hw, y + 3],
+      [x + hw, y + 3],
+    ];
+    return pts.every(([px, py]) => this.map.isWalkable(Math.floor(px / T), Math.floor(py / T)));
+  }
+
+  private standUp(c: Character) {
+    const ws = c.seatedAt ? WORKSTATION_BY_ID[c.seatedAt] : undefined;
+    c.seatedAt = null;
+    if (ws) {
+      const pt = this.tileCenter(ws.approach.tx, ws.approach.ty);
+      c.x = pt.x;
+      c.y = pt.y;
+    }
+  }
+
+  /** Move the controlled character by keyboard input. Returns true while moving. */
+  private steer(c: Character, dt: number): boolean {
+    const { x, y } = this.input;
+    if (!x && !y) return false;
+    c.queue = [];
+    c.running = null;
+    c.eventBusy = false;
+    if (c.isSeated) this.standUp(c);
+    this.releaseSlot(c);
+    const len = Math.hypot(x, y);
+    const step = PLAYER_SPEED * dt;
+    const nx = c.x + (x / len) * step;
+    const ny = c.y + (y / len) * step;
+    if (this.canStand(nx, c.y)) c.x = nx;
+    if (this.canStand(c.x, ny)) c.y = ny;
+    c.dir = Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up";
+    c.setPose("walk");
+    c.status = "Walking around";
+    return true;
   }
 
   setMonitor(id: string, state: "normal" | "error") {
@@ -210,6 +342,14 @@ export class CharacterManager {
         return { tx: t.tx, ty: t.ty, face: "down", label: r.name };
       }
     }
+  }
+
+  private atHome(c: Character) {
+    const home = c.dev.home;
+    if (!home) return false;
+    const want = this.map.nearestWalkable(home.tx, home.ty);
+    const t = this.map.tileOf(c.x, c.y);
+    return t.tx === want.tx && t.ty === want.ty;
   }
 
   private releaseSlot(c: Character) {
@@ -315,6 +455,8 @@ export class CharacterManager {
   private startStep(c: Character, q: QueuedStep) {
     const step = q.step;
     const now = this.now;
+    // the keyboard-controlled character never walks on its own
+    if (c.id === this.controlledId && (step.op === "walk" || step.op === "returnToDesk")) return;
     switch (step.op) {
       case "walk": {
         const dest = this.resolveDestination(c, step.to);
@@ -326,7 +468,14 @@ export class CharacterManager {
       case "returnToDesk": {
         const ws = WORKSTATION_BY_ID[c.dev.deskId];
         this.releaseSlot(c);
-        if (!ws) return;
+        if (!ws) {
+          const home = c.dev.home;
+          if (home && !this.atHome(c)) {
+            c.status = "Heading back";
+            this.beginWalk(c, { tx: home.tx, ty: home.ty, face: home.face }, q.ambient);
+          }
+          return;
+        }
         if (c.seatedAt === ws.id) {
           c.setPose("type");
         } else {
@@ -338,7 +487,9 @@ export class CharacterManager {
       }
       case "pose": {
         const sitting = step.pose === "sit" || step.pose === "type";
-        if (c.isSeated && !sitting) {
+        if (c.isSeated && !sitting && c.id === this.controlledId) {
+          this.standUp(c);
+        } else if (c.isSeated && !sitting) {
           // stand up next to the desk first, then perform the pose
           const ws = WORKSTATION_BY_ID[c.seatedAt!];
           c.queue.unshift(q);
@@ -397,9 +548,9 @@ export class CharacterManager {
         { op: "returnToDesk" },
       );
     } else if (roll < 0.62) {
-      const partner = this.characters.find((o) => o !== c && o.isSeated && !o.busy && !o.eventBusy && Math.random() < 0.6);
+      const partner = this.characters.find((o) => o !== c && !o.dev.isPlayer && o.isSeated && !o.busy && !o.eventBusy && Math.random() < 0.6);
       if (partner && this.ambientCount() < 2) {
-        const where: PoiId = Math.random() < 0.5 ? "huddle" : "lounge";
+        const where: PoiId = (["huddle", "lounge", "cafeTables"] as const)[Math.floor(Math.random() * 3)];
         const line = () => CHAT_LINES[Math.floor(Math.random() * CHAT_LINES.length)];
         const pname = partner.dev.name.split(" ")[0];
         const cname = c.dev.name.split(" ")[0];
@@ -462,6 +613,7 @@ export class CharacterManager {
   update(dt: number, now: number) {
     this.now = now;
     for (const c of this.characters) {
+      const steering = c.id === this.controlledId && this.steer(c, dt);
       // process instantaneous steps until something takes time
       let guard = 0;
       while (!c.running && c.queue.length && guard++ < 20) {
@@ -477,12 +629,27 @@ export class CharacterManager {
 
       if (!c.running && !c.queue.length) {
         if (c.eventBusy) c.eventBusy = false;
-        if (!c.isSeated) {
+        if (c.dev.isPlayer) {
+          // the player only moves by keyboard
+          if (c.isSeated) {
+            if (c.pose !== "type" && c.pose !== "sit") c.setPose("type");
+            c.status = "Working at desk";
+          } else if (!steering) {
+            if (c.pose === "walk") c.setPose("idle");
+            c.status = "Standing around";
+          }
+        } else if (!c.isSeated && c.dev.home && this.atHome(c)) {
+          c.status = "At their usual spot";
+          if (this.ambientEnabled && now >= c.nextAmbientAt) {
+            c.nextAmbientAt = now + 45 + Math.random() * 80;
+            if (this.ambientCount() < 2) this.planAmbient(c);
+          }
+        } else if (!c.isSeated) {
           // anything left standing around heads back to their desk
           c.queue.push({ step: { op: "returnToDesk" }, ambient: true });
         } else {
           if (c.pose !== "type" && c.pose !== "sit") c.setPose("type");
-          c.status = c.monitor === "error" ? "Fixing the failing build" : "Coding at desk";
+          c.status = c.monitor === "error" ? "Restarting everything" : "Working at desk";
           if (this.ambientEnabled && now >= c.nextAmbientAt) {
             c.nextAmbientAt = now + 35 + Math.random() * 70;
             if (this.ambientCount() < 2) this.planAmbient(c);

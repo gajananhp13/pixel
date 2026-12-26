@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/primitives";
 import { useApp } from "@/store/appStore";
 
-/** mock: this page shows repository data, so label where it comes from. */
+/** mock: this page shows company data, so label it as fictional. */
 export function ViewHeader({ title, subtitle, icon, actions, mock = true }: { title: string; subtitle?: string; icon?: ReactNode; actions?: ReactNode; mock?: boolean }) {
   const mode = useApp((s) => s.mode);
   return (
@@ -14,7 +14,7 @@ export function ViewHeader({ title, subtitle, icon, actions, mock = true }: { ti
         <div>
           <h1 className="flex items-center gap-2 text-lg font-semibold text-white">
             {title}
-            {mock ? mode === "github" ? <Badge tone="success">GitHub</Badge> : <Badge tone="mock">Mock data</Badge> : null}
+            {mock ? mode === "github" ? <Badge tone="success">Live</Badge> : <Badge tone="mock">Fictional</Badge> : null}
           </h1>
           {subtitle ? <p className="mt-0.5 text-sm text-ink-400">{subtitle}</p> : null}
         </div>

@@ -1,6 +1,7 @@
 /** Procedural drawing for the animated props: boards, screens, racks, laptops. */
 import type { WorldProps } from "../world/WorldProps";
 import { TONE_COLORS } from "./Effects";
+import { BOARD_TEXT } from "@/game/copy";
 
 const MONO = "ui-monospace, SFMono-Regular, Consolas, monospace";
 
@@ -54,7 +55,7 @@ export function drawBranchBoard(ctx: CanvasRenderingContext2D, b: { x: number; y
 
   ctx.font = `bold 8px ${MONO}`;
   ctx.fillStyle = "#6ee7b7";
-  ctx.fillText("⎇ main", x + 6, y + 10);
+  ctx.fillText(BOARD_TEXT.branchTitle, x + 6, y + 10);
   ctx.font = `6px ${MONO}`;
   ctx.fillStyle = "#7c9a90";
   ctx.textAlign = "right";
@@ -109,7 +110,7 @@ export function drawBranchBoard(ctx: CanvasRenderingContext2D, b: { x: number; y
     ctx.font = `6px ${MONO}`;
     ctx.fillStyle = "#a7f3d0";
     ctx.textAlign = "right";
-    ctx.fillText(newest.merge ? `merge #${newest.prNumber ?? ""}` : newest.sha.slice(0, 7), right + 4, mainY + 12);
+    ctx.fillText(newest.merge ? `${BOARD_TEXT.mergeShort} #${newest.prNumber ?? ""}` : newest.sha.slice(0, 7), right + 4, mainY + 12);
     ctx.textAlign = "left";
   }
 
@@ -145,7 +146,7 @@ export function drawBranchBoard(ctx: CanvasRenderingContext2D, b: { x: number; y
     });
     ctx.font = `6px ${MONO}`;
     ctx.fillStyle = conflict ? "#fca5a5" : "#c4b5fd";
-    ctx.fillText(trimText(ctx, conflict ? `✕ conflict #${lane.prNumber ?? ""}` : lane.name, 90), startX + 3, laneY - 4);
+    ctx.fillText(trimText(ctx, conflict ? `✕ ${BOARD_TEXT.conflictShort} #${lane.prNumber ?? ""}` : lane.name, 90), startX + 3, laneY - 4);
 
     if (lane.status === "merging") {
       const t = Math.min(1, (now - lane.since) / 1.4);
@@ -181,21 +182,21 @@ export function drawActivityBoard(ctx: CanvasRenderingContext2D, b: { x: number;
   screenFrame(ctx, x, y, w, h, "#0b1220");
   ctx.font = `bold 8px ${MONO}`;
   ctx.fillStyle = "#93c5fd";
-  ctx.fillText("GITHUB ACTIVITY", x + 6, y + 10);
+  ctx.fillText(BOARD_TEXT.activityTitle, x + 6, y + 10);
   ctx.fillStyle = Math.floor(now * 2) % 2 ? "#ef4444" : "#7f1d1d";
   ctx.beginPath();
   ctx.arc(x + w - 24, y + 7, 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.font = `6px ${MONO}`;
   ctx.fillStyle = "#fca5a5";
-  ctx.fillText("LIVE", x + w - 20, y + 9);
+  ctx.fillText(BOARD_TEXT.activityLive, x + w - 20, y + 9);
   ctx.fillStyle = "rgba(147,197,253,0.25)";
   ctx.fillRect(x + 4, y + 13, w - 8, 1);
 
   const rows = props.activity.slice(0, 5);
   if (!rows.length) {
     ctx.fillStyle = "#475569";
-    ctx.fillText("waiting for events…", x + 8, y + 30);
+    ctx.fillText(BOARD_TEXT.activityEmpty, x + 8, y + 30);
   }
   ctx.font = `6.5px ${MONO}`;
   rows.forEach((r, i) => {
@@ -243,7 +244,7 @@ export function drawIssueBoard(ctx: CanvasRenderingContext2D, b: { x: number; y:
   ctx.fillStyle = "#3f2a17";
   ctx.font = `bold 8px ${MONO}`;
   const open = props.notes.filter((n) => !n.removingAt).length;
-  ctx.fillText(`ISSUES · ${open} open`, x + 5, y + 10);
+  ctx.fillText(BOARD_TEXT.noticesTitle(open), x + 5, y + 10);
 
   const cols = 7;
   props.notes.slice(-14).forEach((n, i) => {
@@ -298,9 +299,9 @@ export function drawPipelineScreen(ctx: CanvasRenderingContext2D, b: { x: number
   const blink = Math.floor(now * 4) % 2 === 0;
   ctx.font = `bold 7px ${MONO}`;
   ctx.fillStyle = "#94a3b8";
-  ctx.fillText("CI/CD PIPELINE", x + 5, y + 9);
+  ctx.fillText(BOARD_TEXT.pipelineTitle, x + 5, y + 9);
 
-  const stages = ["build", "test", "deploy"];
+  const stages = ["power", "wifi", "servers"];
   const colors =
     st === "failure"
       ? ["#22c55e", fresh && blink ? "#ef4444" : "#b91c1c", "#334155"]
@@ -321,7 +322,7 @@ export function drawPipelineScreen(ctx: CanvasRenderingContext2D, b: { x: number
   });
   ctx.font = `6.5px ${MONO}`;
   ctx.fillStyle = st === "failure" ? "#fca5a5" : st === "success" ? "#86efac" : "#64748b";
-  const label = st === "failure" ? `FAILED · ${props.server.label}` : st === "success" ? `PASSED · ${props.server.label}` : "no runs yet";
+  const label = st === "failure" ? `${BOARD_TEXT.pipelineDown} · ${props.server.label}` : st === "success" ? `${BOARD_TEXT.pipelineUp} · ${props.server.label}` : BOARD_TEXT.pipelineIdle;
   ctx.fillText(trimText(ctx, label, w - 10), x + 5, y + 38);
   if (st === "success" && fresh) {
     ctx.fillStyle = `rgba(34,197,94,${0.25 * (1 - (now - props.server.since) / 8)})`;
@@ -348,10 +349,10 @@ export function drawReviewScreen(ctx: CanvasRenderingContext2D, sx: number, sy: 
     ctx.fillStyle = "#334155";
     ctx.font = `bold 8px ${MONO}`;
     ctx.textAlign = "center";
-    ctx.fillText("CODE REVIEW", sx + sw / 2, sy + sh / 2 - 2);
+    ctx.fillText(BOARD_TEXT.reviewTitle, sx + sw / 2, sy + sh / 2 - 2);
     ctx.font = `6px ${MONO}`;
     ctx.fillStyle = "#475569";
-    ctx.fillText("no PR on screen", sx + sw / 2, sy + sh / 2 + 9);
+    ctx.fillText(BOARD_TEXT.reviewEmpty, sx + sw / 2, sy + sh / 2 + 9);
     ctx.textAlign = "left";
     return;
   }
@@ -360,7 +361,7 @@ export function drawReviewScreen(ctx: CanvasRenderingContext2D, sx: number, sy: 
   ctx.fillRect(sx, sy, sw, 11);
   ctx.fillStyle = "#ffffff";
   ctx.font = `bold 7px ${MONO}`;
-  ctx.fillText(`PR #${r.prNumber}`, sx + 3, sy + 8);
+  ctx.fillText(`${BOARD_TEXT.reviewPrefix} #${r.prNumber}`, sx + 3, sy + 8);
   ctx.textAlign = "right";
   ctx.fillText(r.state.toUpperCase(), sx + sw - 3, sy + 8);
   ctx.textAlign = "left";

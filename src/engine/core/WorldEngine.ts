@@ -42,6 +42,20 @@ import {
   type FurnitureDef,
 } from "../world/officeLayout";
 import { TileMap } from "../world/TileMap";
+import {
+  addFurniture,
+  beginChange,
+  footprintFor,
+  isEditableFurniture,
+  moveFurniture,
+  paintTile,
+  redo,
+  removeFurniture,
+  rotateFurniture,
+  subscribeMapEdits,
+  undo,
+  type PaintMode,
+} from "../world/mapEdits";
 import { WorldProps } from "../world/WorldProps";
 import { Camera } from "./Camera";
 
@@ -50,6 +64,19 @@ export type WorldSelection =
   | { kind: "poi"; id: PoiId }
   | { kind: "room"; id: RoomId }
   | null;
+
+export type EditorTool = "select" | "place" | "floor" | "wall" | "erase";
+
+export interface EditorState {
+  active: boolean;
+  tool: EditorTool;
+  /** Sprite to place with the place tool. */
+  sprite: string | null;
+  /** Floor texture for the floor tool. */
+  floor: string;
+}
+
+export type EditorSelection = { kind: "furniture"; id: string } | { kind: "room"; id: RoomId } | null;
 
 export interface WorldSettings {
   showNames: boolean;
@@ -64,6 +91,7 @@ export interface EngineCallbacks {
   onStatus?: (s: CharacterStatus) => void;
   onLoadProgress?: (done: number, total: number) => void;
   onReady?: () => void;
+  onEditorSelect?: (sel: EditorSelection) => void;
 }
 
 interface PlacedFurniture {
@@ -75,6 +103,8 @@ interface PlacedFurniture {
   dh: number;
   sortY: number;
   hit: { x0: number; y0: number; x1: number; y1: number };
+  /** Rotated pieces draw around (cx, cy) with the image offset by (ox, oy). */
+  rot?: { rad: number; cx: number; cy: number; ox: number; oy: number };
 }
 
 type Drawable = { y: number; kind: "furniture"; f: PlacedFurniture } | { y: number; kind: "char"; c: Character } | { y: number; kind: "custom"; draw: () => void };
@@ -122,6 +152,12 @@ export class WorldEngine {
   private cleanup: (() => void)[] = [];
   settings: WorldSettings = { showNames: true, showRoomLabels: true, ambient: true, reduceMotion: false };
   private nextSmoke = 0;
+  private editor: EditorState = { active: false, tool: "select", sprite: null, floor: "floor.wood-light" };
+  private editSel: EditorSelection = null;
+  private editDrag: { id: string; sx: number; sy: number; dx: number; dy: number } | null = null;
+  private painting = false;
+  private lastPaint: { tx: number; ty: number } | null = null;
+  private hoverTile: { tx: number; ty: number } | null = null;
 
   constructor(team: Developer[]) {
     this.characters = new CharacterManager(team, this.map);
@@ -146,6 +182,7 @@ export class WorldEngine {
     if (this.destroyed) return;
     this.staticLayer = buildStaticLayer(this.assets);
     this.placeFurniture();
+    this.cleanup.push(subscribeMapEdits(() => this.rebuildLayout()));
     this.ready = true;
     this.cb.onReady?.();
   }
@@ -225,6 +262,30 @@ export class WorldEngine {
     if (target.kind === "actor") this.characters.highlight(target.actorId, ms);
   }
 
+  /** Hand keyboard control (WASD / arrows) to a character, or back to the camera. */
+  setControlled(id: string | null) {
+    this.characters.controlledId = id;
+    this.characters.setInput(0, 0);
+  }
+
+  /** Distance in tiles from a character to where a target can be used. */
+  distanceTo(id: string, target: WorldTarget) {
+    return this.characters.distanceTo(id, target);
+  }
+
+  seatCharacter(id: string) {
+    this.characters.seat(id);
+  }
+
+  faceToward(id: string, target: WorldTarget) {
+    this.characters.faceToward(id, target);
+  }
+
+  /** Place a character standing on a tile (the player arriving at the office). */
+  placeCharacter(id: string, tx: number, ty: number, face: "up" | "down" | "left" | "right") {
+    this.characters.placeAt(id, tx, ty, face);
+  }
+
   follow(id: string | null) {
     this.camera.followId = id;
     if (id) {
@@ -281,8 +342,230 @@ export class WorldEngine {
     this.characters.resetAll();
     this.fx.clear();
     this.props.review = null;
-    this.props.server = { status: "idle", label: "No runs yet", since: 0 };
+    this.props.server = { status: "idle", label: "No checks yet", since: 0 };
     this.props.lanes = [];
+  }
+
+  // =========================================================================
+  // map editor
+  // =========================================================================
+
+  /** Re-read the layout after map edits: walkability, floors and furniture. */
+  rebuildLayout() {
+    if (!this.ready && !this.staticLayer) return;
+    this.map.rebuild();
+    this.staticLayer = buildStaticLayer(this.assets);
+    this.placeFurniture();
+  }
+
+  getEditor(): EditorState {
+    return this.editor;
+  }
+
+  setEditor(patch: Partial<EditorState>) {
+    const was = this.editor.active;
+    this.editor = { ...this.editor, ...patch };
+    if (was && !this.editor.active) this.setEditSelection(null);
+    if (this.editor.active) {
+      this.characters.setInput(0, 0);
+      this.camera.followId = null;
+      if (!was) {
+        this.selection = null;
+        this.cb.onSelect?.(null);
+      }
+    }
+  }
+
+  setEditSelection(sel: EditorSelection) {
+    this.editSel = sel;
+    this.cb.onEditorSelect?.(sel);
+  }
+
+  /** Natural content size of a sprite (px), for footprints and previews. */
+  spriteSize(sprite: string): { w: number; h: number } | null {
+    const img = this.assets.get(sprite);
+    if (!img) return null;
+    const b = contentBounds(img);
+    return { w: b.x1 - b.x0 + 1, h: b.y1 - b.y0 + 1 };
+  }
+
+  private pickFurniture(sx: number, sy: number): PlacedFurniture | null {
+    const w = this.camera.screenToWorld(sx, sy);
+    const items = this.furniture.filter((f) => isEditableFurniture(f.def)).sort((a, b) => b.sortY - a.sortY);
+    return items.find((f) => w.x >= f.hit.x0 && w.x <= f.hit.x1 && w.y >= f.hit.y0 && w.y <= f.hit.y1) ?? null;
+  }
+
+  private tileAt(sx: number, sy: number) {
+    const w = this.camera.screenToWorld(sx, sy);
+    return { tx: Math.floor(w.x / T), ty: Math.floor(w.y / T), wx: w.x, wy: w.y };
+  }
+
+  private paintMode(): PaintMode | null {
+    if (this.editor.tool === "floor") return { kind: "floor", floor: this.editor.floor };
+    if (this.editor.tool === "wall") return { kind: "wall" };
+    if (this.editor.tool === "erase") return { kind: "erase" };
+    return null;
+  }
+
+  /** Paint the tile under the pointer, filling the line from the last painted tile. */
+  private paintAt(sx: number, sy: number) {
+    const mode = this.paintMode();
+    const t = this.tileAt(sx, sy);
+    if (!mode) return;
+    const from = this.lastPaint ?? t;
+    const steps = Math.max(Math.abs(t.tx - from.tx), Math.abs(t.ty - from.ty));
+    for (let i = 0; i <= steps; i++) {
+      const x = Math.round(from.tx + ((t.tx - from.tx) * i) / Math.max(1, steps));
+      const y = Math.round(from.ty + ((t.ty - from.ty) * i) / Math.max(1, steps));
+      if (x >= 0 && y >= 0 && x < this.map.cols && y < this.map.rows) paintTile(x, y, mode);
+    }
+    this.lastPaint = { tx: t.tx, ty: t.ty };
+  }
+
+  /** Pointer down in edit mode. Returns true when the editor took the gesture. */
+  private editorDown(p: { x: number; y: number }): boolean {
+    if (this.editor.tool === "select") {
+      const f = this.pickFurniture(p.x, p.y);
+      if (!f) return false;
+      const w = this.camera.screenToWorld(p.x, p.y);
+      this.editDrag = { id: f.def.id, sx: w.x, sy: w.y, dx: 0, dy: 0 };
+      this.setEditSelection({ kind: "furniture", id: f.def.id });
+      return true;
+    }
+    if (this.paintMode()) {
+      beginChange();
+      this.painting = true;
+      this.lastPaint = null;
+      this.paintAt(p.x, p.y);
+      return true;
+    }
+    return false;
+  }
+
+  private editorMove(p: { x: number; y: number }) {
+    const t = this.tileAt(p.x, p.y);
+    this.hoverTile = { tx: t.tx, ty: t.ty };
+    if (this.editDrag) {
+      const d = this.editDrag;
+      const dx = Math.round((t.wx - d.sx) / T);
+      const dy = Math.round((t.wy - d.sy) / T);
+      if (dx !== d.dx || dy !== d.dy) {
+        moveFurniture(d.id, dx - d.dx, dy - d.dy, d.dx === 0 && d.dy === 0);
+        d.dx = dx;
+        d.dy = dy;
+      }
+    } else if (this.painting) {
+      this.paintAt(p.x, p.y);
+    }
+  }
+
+  /** A click (no drag) in edit mode. */
+  private editorClick(p: { x: number; y: number }) {
+    const t = this.tileAt(p.x, p.y);
+    if (this.editor.tool === "place" && this.editor.sprite) {
+      const size = this.spriteSize(this.editor.sprite);
+      const fp = footprintFor(this.editor.sprite, size?.w ?? T, size?.h ?? T);
+      const id = addFurniture(this.editor.sprite, t.tx, t.ty, fp);
+      this.setEditSelection({ kind: "furniture", id });
+      return;
+    }
+    if (this.editor.tool === "select") {
+      const room = roomAt(t.wx, t.wy);
+      this.setEditSelection(room ? { kind: "room", id: room.id } : null);
+    }
+  }
+
+  private editorKey(k: string, e: KeyboardEvent): boolean {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && k === "z") {
+      if (e.shiftKey) redo();
+      else undo();
+      e.preventDefault();
+      return true;
+    }
+    if (mod && k === "y") {
+      redo();
+      e.preventDefault();
+      return true;
+    }
+    if ((k === "delete" || k === "backspace") && this.editSel?.kind === "furniture") {
+      removeFurniture(this.editSel.id);
+      this.setEditSelection(null);
+      e.preventDefault();
+      return true;
+    }
+    if (k === "r" && !mod && this.editSel?.kind === "furniture") {
+      rotateFurniture(this.editSel.id);
+      return true;
+    }
+    if (k === "escape") {
+      this.setEditSelection(null);
+      return true;
+    }
+    return false;
+  }
+
+  private drawEditorOverlay(ctx: CanvasRenderingContext2D) {
+    const z = this.camera.zoom;
+    // grid
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 1 / z;
+    ctx.beginPath();
+    for (let x = 0; x <= this.map.cols; x++) {
+      ctx.moveTo(x * T, 0);
+      ctx.lineTo(x * T, WORLD_H);
+    }
+    for (let y = 0; y <= this.map.rows; y++) {
+      ctx.moveTo(0, y * T);
+      ctx.lineTo(WORLD_W, y * T);
+    }
+    ctx.stroke();
+
+    // selection
+    if (this.editSel?.kind === "furniture") {
+      const id = this.editSel.id;
+      const f = this.furniture.find((i) => i.def.id === id);
+      if (f) {
+        ctx.fillStyle = "rgba(239,68,68,0.28)";
+        for (const b of f.def.blocks ?? []) ctx.fillRect(b.x * T, b.y * T, b.w * T, b.h * T);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2 / z;
+        ctx.setLineDash([5 / z, 3 / z]);
+        ctx.strokeRect(f.hit.x0 - 2, f.hit.y0 - 2, f.hit.x1 - f.hit.x0 + 4, f.hit.y1 - f.hit.y0 + 4);
+        ctx.setLineDash([]);
+      }
+    } else if (this.editSel?.kind === "room") {
+      const r = ROOM_BY_ID[this.editSel.id].rect;
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 3 / z;
+      ctx.strokeRect(r.x * T, r.y * T, r.w * T, r.h * T);
+    }
+
+    // hover tile / placement preview
+    const h = this.hoverTile;
+    if (!h) return;
+    const tool = this.editor.tool;
+    if (tool === "place" && this.editor.sprite) {
+      const img = this.assets.get(this.editor.sprite);
+      const size = this.spriteSize(this.editor.sprite);
+      if (img && size) {
+        const fp = footprintFor(this.editor.sprite, size.w, size.h);
+        const x0 = h.tx - Math.floor((fp.w - 1) / 2);
+        ctx.fillStyle = "rgba(56,189,248,0.25)";
+        ctx.fillRect(x0 * T, (h.ty - fp.h + 1) * T, fp.w * T, fp.h * T);
+        const b = contentBounds(img);
+        const scale = this.editor.sprite.startsWith("plant.") && size.h > 60 ? 56 / size.h : 1;
+        const fx = (x0 + fp.w / 2) * T;
+        const fy = (h.ty + 1) * T - 2;
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(img, Math.round(fx - ((b.x0 + b.x1 + 1) / 2) * scale), Math.round(fy - (b.y1 + 1) * scale), img.naturalWidth * scale, img.naturalHeight * scale);
+        ctx.globalAlpha = 1;
+      }
+    } else if (tool !== "select") {
+      ctx.strokeStyle = tool === "wall" ? "#f87171" : tool === "erase" ? "#e2e8f0" : "#34d399";
+      ctx.lineWidth = 2 / z;
+      ctx.strokeRect(h.tx * T + 1, h.ty * T + 1, T - 2, T - 2);
+    }
   }
 
   // =========================================================================
@@ -315,6 +598,19 @@ export class WorldEngine {
         sortY: def.sortY ?? def.fy,
         hit: { x0: hx0, y0: dy + b.y0 * scale, x1: hx0 + (b.x1 - b.x0 + 1) * scale, y1: dy + (b.y1 + 1) * scale },
       });
+      const rotation = def.rotation ?? 0;
+      if (rotation) {
+        const placed = this.furniture[this.furniture.length - 1];
+        const cw = (b.x1 - b.x0 + 1) * scale;
+        const ch = (b.y1 - b.y0 + 1) * scale;
+        const sideways = rotation === 90 || rotation === 270;
+        const rw = sideways ? ch : cw;
+        const rh = sideways ? cw : ch;
+        const cx = def.fx;
+        const cy = def.fy - rh / 2;
+        placed.rot = { rad: (rotation * Math.PI) / 180, cx, cy, ox: -((b.x0 + b.x1 + 1) / 2) * scale, oy: -((b.y0 + b.y1 + 1) / 2) * scale };
+        placed.hit = { x0: cx - rw / 2, y0: cy - rh / 2, x1: cx + rw / 2, y1: cy + rh / 2 };
+      }
     }
   }
 
@@ -339,15 +635,17 @@ export class WorldEngine {
   };
 
   private update(dt: number) {
-    // keyboard panning
-    const pan = 420 * dt;
-    let px = 0;
-    let py = 0;
-    if (this.keys.has("arrowleft") || this.keys.has("a")) px += pan;
-    if (this.keys.has("arrowright") || this.keys.has("d")) px -= pan;
-    if (this.keys.has("arrowup") || this.keys.has("w")) py += pan;
-    if (this.keys.has("arrowdown") || this.keys.has("s")) py -= pan;
-    if (px || py) this.camera.pan(px, py);
+    // keyboard: steer the player when there is one, otherwise pan the camera
+    const kx = (this.keys.has("arrowright") || this.keys.has("d") ? 1 : 0) - (this.keys.has("arrowleft") || this.keys.has("a") ? 1 : 0);
+    const ky = (this.keys.has("arrowdown") || this.keys.has("s") ? 1 : 0) - (this.keys.has("arrowup") || this.keys.has("w") ? 1 : 0);
+    const controlled = this.characters.controlledId;
+    if (controlled && this.ready && !this.editor.active) {
+      this.characters.setInput(kx, ky);
+      if ((kx || ky) && (this.camera.followId !== controlled || this.camera.zoom < 1.2)) this.follow(controlled);
+    } else if (kx || ky) {
+      const pan = 420 * dt;
+      this.camera.pan(-kx * pan, -ky * pan);
+    }
 
     this.animations.setTime(this.now);
     if (this.ready) {
@@ -393,7 +691,7 @@ export class WorldEngine {
       ctx.fillStyle = "#94a3b8";
       ctx.font = `600 ${14 * dpr}px ui-sans-serif, system-ui`;
       ctx.textAlign = "center";
-      ctx.fillText("Building the office…", canvas.width / 2, canvas.height / 2);
+      ctx.fillText("Opening Lala Technologies…", canvas.width / 2, canvas.height / 2);
       ctx.textAlign = "left";
       return;
     }
@@ -453,6 +751,8 @@ export class WorldEngine {
       ctx.fillRect(r.x * T, r.y * T, r.w * T, r.h * T);
     }
 
+    if (this.editor.active) this.drawEditorOverlay(ctx);
+
     // ---- screen-space overlays (crisp text)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawOverlays(ctx, now);
@@ -460,7 +760,14 @@ export class WorldEngine {
 
   private drawFurniture(ctx: CanvasRenderingContext2D, f: PlacedFurniture, now: number) {
     const hovered = this.hover?.kind === "poi" && f.def.interact?.kind === "poi" && f.def.interact.id === this.hover.id;
-    if (f.def.flipX) {
+    if (f.rot) {
+      ctx.save();
+      ctx.translate(f.rot.cx, f.rot.cy);
+      ctx.rotate(f.rot.rad);
+      if (f.def.flipX) ctx.scale(-1, 1);
+      ctx.drawImage(f.img, f.rot.ox, f.rot.oy, f.dw, f.dh);
+      ctx.restore();
+    } else if (f.def.flipX) {
       ctx.save();
       ctx.translate(f.dx + f.dw, f.dy);
       ctx.scale(-1, 1);
@@ -873,6 +1180,10 @@ export class WorldEngine {
       canvas.setPointerCapture(e.pointerId);
       const p = local(e);
       this.pointers.set(e.pointerId, p);
+      if (this.editor.active && this.pointers.size === 1 && e.button === 0 && this.editorDown(p)) {
+        this.drag = null;
+        return;
+      }
       if (this.pointers.size === 2) {
         const [a, b] = [...this.pointers.values()];
         this.drag = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, moved: true, pinch: Math.hypot(a.x - b.x, a.y - b.y) };
@@ -884,6 +1195,10 @@ export class WorldEngine {
       const p = local(e);
       this.lastPointer = p;
       if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, p);
+      if (this.editor.active) {
+        this.editorMove(p);
+        if (this.editDrag || this.painting) return;
+      }
       if (this.drag) {
         if (this.drag.pinch && this.pointers.size === 2) {
           const [a, b] = [...this.pointers.values()];
@@ -905,6 +1220,15 @@ export class WorldEngine {
         }
         return;
       }
+      if (this.editor.active) {
+        if (this.hover) {
+          this.hover = null;
+          this.cb.onHover?.(null);
+        }
+        const tool = this.editor.tool;
+        canvas.style.cursor = tool === "select" ? (this.pickFurniture(p.x, p.y) ? "move" : "grab") : tool === "place" ? "copy" : "crosshair";
+        return;
+      }
       const h = this.pick(p.x, p.y);
       if (JSON.stringify(h) !== JSON.stringify(this.hover)) {
         this.hover = h;
@@ -915,10 +1239,18 @@ export class WorldEngine {
     const onUp = (e: PointerEvent) => {
       const p = local(e);
       this.pointers.delete(e.pointerId);
+      if (this.editDrag || this.painting) {
+        this.editDrag = null;
+        this.painting = false;
+        this.drag = null;
+        return;
+      }
       const wasClick = this.drag && !this.drag.moved;
       this.drag = this.pointers.size ? { ...p, moved: true } : null;
       canvas.style.cursor = "grab";
-      if (wasClick) {
+      if (wasClick && this.editor.active) {
+        this.editorClick(p);
+      } else if (wasClick) {
         let sel = this.pick(p.x, p.y);
         // clicking bare floor while a card is open just closes it
         if (sel?.kind === "room" && this.selection) sel = null;
@@ -951,10 +1283,17 @@ export class WorldEngine {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTyping(e) || !this.canvas || this.canvas.offsetParent === null) return;
       const k = e.key.toLowerCase();
+      if (this.editor.active && this.editorKey(k, e)) return;
       if (["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"].includes(k)) {
         this.keys.add(k);
-        this.camera.followId = null;
+        if (!this.characters.controlledId) this.camera.followId = null;
         if (k.startsWith("arrow")) e.preventDefault();
+      } else if (k === "e" && this.characters.controlledId && !this.editor.active) {
+        const near = this.characters.nearestInteractable(this.characters.controlledId);
+        if (near) {
+          this.selection = near;
+          this.cb.onSelect?.(near);
+        }
       } else if (k === "+" || k === "=") this.zoomIn();
       else if (k === "-" || k === "_") this.zoomOut();
       else if (k === "0") this.fit();

@@ -3,7 +3,8 @@
  * wall decor) into one world-sized canvas, drawn each frame with one call.
  */
 import type { Assets } from "../assets/AssetLoader";
-import { DOORS, ROOMS, T, WALLS, WINDOWS, WORLD_H, WORLD_W, ROOM_BY_ID } from "../world/officeLayout";
+import { TILE_PAINT } from "../world/mapEdits";
+import { DOOR_FRAMES_H, DOOR_FRAMES_V, DOORS, MAIN_ENTRANCE, ROOMS, T, WALLS, WINDOWS, WORLD_H, WORLD_W, ROOM_BY_ID } from "../world/officeLayout";
 
 const CAP = "#2a2532";
 const CAP_LIGHT = "#3b3445";
@@ -32,17 +33,22 @@ export function buildStaticLayer(assets: Assets): HTMLCanvasElement {
     }
     ctx.fillRect(r.x * T, r.y * T, r.w * T, r.h * T);
   }
-  // door openings use the dev floor
+  // door openings use the dev floor unless they name their own
   const devFloor = assets.get(ROOM_BY_ID.devfloor.floor);
-  for (const d of DOORS) {
-    if (devFloor) ctx.fillStyle = ctx.createPattern(devFloor, "repeat")!;
-    ctx.fillRect(d.tx * T, d.ty * T, T, T);
-  }
+  const paintDoors = () => {
+    for (const d of DOORS) {
+      const img = d.floor ? assets.get(d.floor) : devFloor;
+      ctx.fillStyle = img ? ctx.createPattern(img, "repeat")! : "#3a3340";
+      ctx.fillRect(d.tx * T, d.ty * T, T, T);
+    }
+  };
+  paintDoors();
 
   // rugs
   drawRug(ctx, 14.4 * T, 16.6 * T, 6.2 * T, 5.6 * T, "#3b4f7a", "#4d649a", "#c9d6f5");
   drawRug(ctx, 35.2 * T, 7.0 * T, 8.6 * T, 6.6 * T, "#6b3f3a", "#84514a", "#e8c9a8");
   drawRug(ctx, 3.3 * T, 20.3 * T, 6.4 * T, 4.4 * T, "#3f6b5c", "#4e8371", "#cfeadf");
+  drawRug(ctx, 30.4 * T, 36.2 * T, 6.2 * T, 3.4 * T, "#7a2e3b", "#933a49", "#f3c9a1");
   // server room cable tray stripes
   ctx.fillStyle = "rgba(120, 220, 255, 0.07)";
   for (let y = 20; y <= 20; y++) ctx.fillRect(35 * T, y * T + 8, 7 * T, 16);
@@ -101,17 +107,17 @@ export function buildStaticLayer(assets: Assets): HTMLCanvasElement {
     ctx.fillRect(x + width - 2, y, 2, height);
   }
   // re-open the doors through the caps and draw door frames
-  for (const d of DOORS) {
-    if (devFloor) ctx.fillStyle = ctx.createPattern(devFloor, "repeat")!;
-    ctx.fillRect(d.tx * T, d.ty * T, T, T);
+  paintDoors();
+  for (const d of DOOR_FRAMES_H) {
+    const x = d.tx * T;
+    const y = d.ty * T;
+    ctx.fillStyle = "rgba(0,0,0,0.16)";
+    ctx.fillRect(x, y + 2, 2 * T, d.h * T - 4);
+    ctx.fillStyle = "#4a3f55";
+    ctx.fillRect(x - 4, y, 4, d.h * T);
+    ctx.fillRect(x + 2 * T, y, 4, d.h * T);
   }
-  const doorPairs = [
-    { tx: 12, ty: 11 },
-    { tx: 12, ty: 23 },
-    { tx: 33, ty: 11 },
-    { tx: 33, ty: 23 },
-  ];
-  for (const d of doorPairs) {
+  for (const d of DOOR_FRAMES_V) {
     const x = d.tx * T;
     const y = d.ty * T;
     ctx.fillStyle = "rgba(0,0,0,0.18)";
@@ -119,6 +125,25 @@ export function buildStaticLayer(assets: Assets): HTMLCanvasElement {
     ctx.fillStyle = "#4a3f55";
     ctx.fillRect(x, y - 4, T, 4);
     ctx.fillRect(x, y + 2 * T, T, 4);
+  }
+
+  // player-painted tiles (map editor) go over everything built in
+  for (const [k, paint] of TILE_PAINT) {
+    const [px, py] = k.split(",").map(Number);
+    const x = px * T;
+    const y = py * T;
+    if (paint.wall) {
+      ctx.fillStyle = CAP;
+      ctx.fillRect(x, y, T, T);
+      ctx.fillStyle = CAP_LIGHT;
+      ctx.fillRect(x, y, T, 2);
+      ctx.fillStyle = CAP_DARK;
+      ctx.fillRect(x, y + T - 2, T, 2);
+    } else if (paint.floor) {
+      const img = assets.get(paint.floor);
+      ctx.fillStyle = img ? ctx.createPattern(img, "repeat")! : "#3a3340";
+      ctx.fillRect(x, y, T, T);
+    }
   }
 
   // dev floor wall decor: clock frame placeholder is dynamic; add frames
@@ -129,6 +154,12 @@ export function buildStaticLayer(assets: Assets): HTMLCanvasElement {
   if (frameDark) ctx.drawImage(frameDark, 2 * T + 6, 15 * T + 14);
   if (frameWide) ctx.drawImage(frameWide, 9 * T, 15 * T + 2);
   if (frameDark) ctx.drawImage(frameDark, 38 * T, 15 * T + 14);
+
+  drawEntrance(ctx);
+  drawReceptionSign(ctx, 31 * T, 29 * T + 8, 5 * T, 40);
+  drawMenuBoard(ctx, 12 * T, 29 * T + 6, 5 * T, 52);
+  if (frameWide) ctx.drawImage(frameWide, 38 * T, 29 * T + 4);
+  if (frameLight) ctx.drawImage(frameLight, 7 * T + 8, 29 * T + 10);
 
   // review room checklist whiteboard (static)
   drawChecklist(ctx, 8 * T + 8, 1 * T + 12, 3 * T, 66);
@@ -175,4 +206,83 @@ function drawChecklist(ctx: CanvasRenderingContext2D, x: number, y: number, w: n
   });
   ctx.fillStyle = "#9ca3af";
   ctx.fillRect(x + w - 18, y + h - 4, 14, 3);
+}
+
+/** Glass doors and a doormat in the south wall: the way into the office. */
+function drawEntrance(ctx: CanvasRenderingContext2D) {
+  const { tx, ty, w } = MAIN_ENTRANCE;
+  const x = tx * T;
+  const y = ty * T;
+  // doormat just inside
+  ctx.fillStyle = "#5b4636";
+  ctx.fillRect(x + 4, y - 22, w * T - 8, 18);
+  ctx.fillStyle = "#7a5f49";
+  ctx.fillRect(x + 8, y - 18, w * T - 16, 10);
+  ctx.fillStyle = "#e8d5b5";
+  ctx.font = "bold 7px ui-monospace, Consolas, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("WELCOME", x + (w * T) / 2, y - 10);
+  // frame + glass panes
+  ctx.fillStyle = "#4a3f55";
+  ctx.fillRect(x - 4, y, w * T + 8, T);
+  const pane = (px: number) => {
+    const g = ctx.createLinearGradient(px, y, px + (w * T) / 2, y + T);
+    g.addColorStop(0, "#9bd4ea");
+    g.addColorStop(1, "#4f8fb0");
+    ctx.fillStyle = g;
+    ctx.fillRect(px, y + 3, (w * T) / 2 - 3, T - 6);
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillRect(px + 4, y + 5, 3, T - 10);
+  };
+  pane(x + 1);
+  pane(x + (w * T) / 2 + 2);
+  ctx.fillStyle = "#d1d5db";
+  ctx.fillRect(x + (w * T) / 2 - 5, y + 12, 3, 9);
+  ctx.fillRect(x + (w * T) / 2 + 4, y + 12, 3, 9);
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "bold 7px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillText("ENTRY / EXIT", x + (w * T) / 2, y + T - 1);
+  ctx.textAlign = "left";
+}
+
+function drawReceptionSign(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  ctx.fillStyle = "#1f2937";
+  ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, "#f59e0b");
+  g.addColorStop(1, "#b45309");
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff7ed";
+  ctx.font = "bold 13px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillText("LALA TECHNOLOGIES", x + w / 2, y + 19);
+  ctx.font = "8px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillStyle = "#ffedd5";
+  ctx.fillText("Pvt. Ltd. · \"Work is Worship\"", x + w / 2, y + 32);
+  ctx.textAlign = "left";
+}
+
+function drawMenuBoard(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  ctx.fillStyle = "#7c5a3a";
+  ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+  ctx.fillStyle = "#1f3b2d";
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "bold 8px ui-monospace, Consolas, monospace";
+  ctx.fillText("TODAY'S MENU", x + 6, y + 11);
+  const items = [
+    ["Veg Thali", "Rs 80"],
+    ["Rajma Chawal", "Rs 60"],
+    ["Samosa (2)", "Rs 20"],
+    ["Chinese Bhel", "ask"],
+  ];
+  ctx.font = "7px ui-monospace, Consolas, monospace";
+  items.forEach(([name, price], i) => {
+    const ly = y + 21 + i * 8.5;
+    ctx.fillStyle = "#e5e7eb";
+    ctx.fillText(name, x + 6, ly);
+    ctx.fillStyle = "#fca5a5";
+    ctx.fillText(price, x + w - 30, ly);
+  });
 }

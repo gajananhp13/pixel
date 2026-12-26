@@ -1,111 +1,11 @@
 /**
- * MOCK DATA — fictional developers used by the Phase 1 simulator.
- * Phase 2 replaces this roster with real GitHub contributors.
+ * MOCK DATA — everyone in the Lala Technologies office (fictional), plus the
+ * player's own avatar. Profiles and dialogue live in src/game/data.
  */
 import type { Developer } from "../types";
+import { OFFICE_STAFF, playerDeveloper } from "@/game/data/npcs";
 
-export const MOCK_TEAM: Developer[] = [
-  {
-    id: "maya",
-    name: "Maya Chen",
-    handle: "mayachen",
-    role: "Frontend Engineer",
-    repoIds: ["web-dashboard", "design-system"],
-    deskId: "desk-a1",
-    color: "#f472b6",
-    appearance: { skin: "#f5d0b5", hair: "#2a1b17", hairStyle: "bob", shirt: "#f472b6", pants: "#334155", shoes: "#1f2937" },
-  },
-  {
-    id: "leo",
-    name: "Leo Park",
-    handle: "leopark",
-    role: "Backend Engineer",
-    repoIds: ["checkout-api", "infra-pipelines"],
-    deskId: "desk-a2",
-    color: "#60a5fa",
-    appearance: { skin: "#f1c7a3", hair: "#1c1917", hairStyle: "spiky", shirt: "#3b82f6", pants: "#1e293b", shoes: "#111827", headphones: "#ef4444" },
-  },
-  {
-    id: "aisha",
-    name: "Aisha Rahman",
-    handle: "aisharahman",
-    role: "DevOps Engineer",
-    repoIds: ["infra-pipelines", "checkout-api"],
-    deskId: "desk-a3",
-    color: "#34d399",
-    appearance: { skin: "#c68863", hair: "#120d0c", hairStyle: "long", shirt: "#10b981", pants: "#3f3f46", shoes: "#18181b", glasses: true },
-  },
-  {
-    id: "diego",
-    name: "Diego Alvarez",
-    handle: "dalvarez",
-    role: "Full-stack Engineer",
-    repoIds: ["web-dashboard", "checkout-api"],
-    deskId: "desk-a4",
-    color: "#fb923c",
-    appearance: { skin: "#d9a07b", hair: "#3b2416", hairStyle: "curly", shirt: "#f97316", pants: "#1e3a8a", shoes: "#292524" },
-  },
-  {
-    id: "priya",
-    name: "Priya Nair",
-    handle: "priyanair",
-    role: "QA Engineer",
-    repoIds: ["web-dashboard", "design-system", "checkout-api"],
-    deskId: "desk-a5",
-    color: "#a78bfa",
-    appearance: { skin: "#b97d5a", hair: "#1a1110", hairStyle: "ponytail", shirt: "#8b5cf6", pants: "#27272a", shoes: "#18181b" },
-  },
-  {
-    id: "sam",
-    name: "Sam Okafor",
-    handle: "samokafor",
-    role: "Mobile Engineer",
-    repoIds: ["checkout-api", "design-system"],
-    deskId: "desk-a6",
-    color: "#facc15",
-    appearance: { skin: "#8d5a3c", hair: "#0f0a08", hairStyle: "buzz", shirt: "#eab308", pants: "#374151", shoes: "#111827", headphones: "#22d3ee" },
-  },
-  {
-    id: "hana",
-    name: "Hana Sato",
-    handle: "hanasato",
-    role: "Tech Lead",
-    repoIds: ["checkout-api", "web-dashboard", "infra-pipelines", "design-system"],
-    deskId: "desk-b1",
-    color: "#f87171",
-    appearance: { skin: "#f6d5bd", hair: "#4a2c22", hairStyle: "bun", shirt: "#ef4444", pants: "#1f2937", shoes: "#0f172a", glasses: true },
-  },
-  {
-    id: "noah",
-    name: "Noah Fischer",
-    handle: "noahfischer",
-    role: "Platform Engineer",
-    repoIds: ["infra-pipelines"],
-    deskId: "desk-b2",
-    color: "#38bdf8",
-    appearance: { skin: "#f3cfb1", hair: "#c58a3d", hairStyle: "short", shirt: "#0ea5e9", pants: "#44403c", shoes: "#1c1917" },
-  },
-  {
-    id: "zoe",
-    name: "Zoe Martin",
-    handle: "zoemartin",
-    role: "Product Designer",
-    repoIds: ["design-system", "web-dashboard"],
-    deskId: "desk-b4",
-    color: "#e879f9",
-    appearance: { skin: "#f2c9a8", hair: "#b4472b", hairStyle: "long", shirt: "#d946ef", pants: "#312e81", shoes: "#1e1b4b" },
-  },
-  {
-    id: "omar",
-    name: "Omar Haddad",
-    handle: "omarhaddad",
-    role: "Security Engineer",
-    repoIds: ["infra-pipelines", "checkout-api"],
-    deskId: "desk-b5",
-    color: "#4ade80",
-    appearance: { skin: "#c99272", hair: "#231815", hairStyle: "short", shirt: "#22c55e", pants: "#1f2937", shoes: "#0b0f19", glasses: true },
-  },
-];
+export const MOCK_TEAM: Developer[] = [...OFFICE_STAFF, playerDeveloper("You")];
 
 export const TEAM_BY_ID: Record<string, Developer> = Object.fromEntries(
   MOCK_TEAM.map((d) => [d.id, d]),

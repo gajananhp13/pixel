@@ -81,7 +81,7 @@ export class MockEventSource implements DevEventSource {
           number: state.nextNumber++,
           repoId: repo.id,
           title,
-          branch: `feat/${slug(title)}`,
+          branch: `task/${slug(title.replace(/^Approval: /, ""))}`,
           authorId: author.id,
           state: "open",
           openedAt: new Date(Date.now() - (i + 2) * 3600_000).toISOString(),
@@ -271,7 +271,7 @@ export class MockEventSource implements DevEventSource {
       number: repo.nextNumber++,
       repoId: repo.repoId,
       title,
-      branch: `${pick(BRANCH_PREFIXES)}/${slug(title)}`,
+      branch: `${pick(BRANCH_PREFIXES)}/${slug(title.replace(/^Approval: /, ""))}`,
       authorId: author.id,
       state: "open",
       openedAt: at.toISOString(),
@@ -313,7 +313,7 @@ export class MockEventSource implements DevEventSource {
           number: repo.nextNumber++,
           repoId: repo.repoId,
           title,
-          branch: `${pick(BRANCH_PREFIXES)}/${slug(title)}`,
+          branch: `${pick(BRANCH_PREFIXES)}/${slug(title.replace(/^Approval: /, ""))}`,
           authorId: actor.id,
           state: "open",
           openedAt: base.timestamp,
@@ -373,7 +373,7 @@ export class MockEventSource implements DevEventSource {
       case "merge_conflict": {
         const pr = this.ensureOpenPR(repo, at, opts.actorId);
         pr.state = "conflict";
-        const files = ["src/checkout/cart.ts", "src/charts/series.ts", "modules/runner/main.tf", "src/auth/middleware.ts", "packages/tokens/index.ts"];
+        const files = ["the client timeline", "the demo date", "the logo size", "the invoice format", "the weekend plan"];
         event = {
           ...base,
           type,

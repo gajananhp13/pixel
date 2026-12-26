@@ -1,22 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { GitBranch } from "lucide-react";
+import { Tag } from "lucide-react";
 import { EVENT_CATEGORY, type DevEvent, type EventCategory } from "@/events/types";
 import { devFor, devName, repoShort } from "@/data/workspace";
 import { focusEvent } from "@/runtime/actions";
 import { describeEvent, eventMatchesRepo } from "@/runtime/bootstrap";
 import { useApp } from "@/store/appStore";
 import { Avatar, EventIcon, cx, formatTime, timeAgo, useNow } from "@/components/ui/primitives";
+import { FEED_LABELS } from "@/game/copy";
 
 export type FeedFilter = "all" | EventCategory;
 
 export const FEED_FILTERS: { id: FeedFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "commits", label: "Commits" },
-  { id: "prs", label: "PRs" },
-  { id: "issues", label: "Issues" },
-  { id: "ci", label: "CI/CD" },
+  { id: "all", label: FEED_LABELS.all },
+  { id: "commits", label: FEED_LABELS.commits },
+  { id: "prs", label: FEED_LABELS.prs },
+  { id: "issues", label: FEED_LABELS.issues },
+  { id: "ci", label: FEED_LABELS.ci },
 ];
 
 export function FeedFilterTabs({ value, onChange, counts }: { value: FeedFilter; onChange: (f: FeedFilter) => void; counts?: Partial<Record<FeedFilter, number>> }) {
@@ -48,7 +49,7 @@ export function ActivityItem({ e, now, flash, detailed }: { e: DevEvent; now: nu
       type="button"
       onClick={() => focusEvent(e)}
       className={cx("group flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-ink-700/70", flash && "animate-flash")}
-      title="Show in the office"
+      title="Show where it happened"
     >
       <span className="relative mt-0.5">
         <Avatar dev={dev} size={30} />
@@ -68,7 +69,7 @@ export function ActivityItem({ e, now, flash, detailed }: { e: DevEvent; now: nu
           <span className="max-w-[45%] truncate rounded bg-ink-800 px-1.5 py-px font-mono text-ink-300">{repoShort(e.repoId)}</span>
           {e.branch ? (
             <span className="flex items-center gap-0.5 font-mono">
-              <GitBranch className="h-3 w-3" />
+              <Tag className="h-3 w-3" />
               {e.branch}
             </span>
           ) : null}
@@ -80,7 +81,7 @@ export function ActivityItem({ e, now, flash, detailed }: { e: DevEvent; now: nu
   );
 }
 
-/** Live list of repository activity (commits, PRs, issues, CI) for the selected repository. */
+/** Office noticeboard: work updates, approvals, notices and systems, for the selected project. */
 export function ActivityFeed({ limit = 60, className }: { limit?: number; className?: string }) {
   const events = useApp((s) => s.events);
   const repoId = useApp((s) => s.repoId);
@@ -105,7 +106,7 @@ export function ActivityFeed({ limit = 60, className }: { limit?: number; classN
         <FeedFilterTabs value={filter} onChange={setFilter} />
       </div>
       <div className="scroll-slim min-h-0 flex-1 overflow-y-auto px-1.5 pb-3">
-        {shown.length === 0 ? <p className="px-3 py-8 text-center text-sm text-ink-400">No matching activity yet.</p> : null}
+        {shown.length === 0 ? <p className="px-3 py-8 text-center text-sm text-ink-400">Nothing on the noticeboard yet.</p> : null}
         {shown.map((e) => (
           <ActivityItem key={e.id} e={e} now={now} flash={flash === e.id} />
         ))}
