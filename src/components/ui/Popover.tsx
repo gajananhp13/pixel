@@ -40,7 +40,7 @@ export function Popover({
       {open ? (
         <div
           className={cx(
-            "animate-pop absolute z-50 min-w-[220px] rounded-xl border border-ink-600 bg-ink-850 p-1.5 shadow-2xl shadow-black/60",
+            "g-panel animate-pop absolute z-50 min-w-[220px] p-1.5",
             side === "bottom" ? "top-full mt-2" : "bottom-full mb-2",
             align === "left" ? "left-0" : align === "right" ? "right-0" : "left-1/2 -translate-x-1/2",
             panelClassName,
@@ -60,8 +60,8 @@ export function MenuItem({ children, onClick, disabled, active, className }: { c
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition",
-        active ? "bg-brand-500/15 text-brand-200" : "text-ink-200 hover:bg-ink-700 hover:text-white",
+        "font-game flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition",
+        active ? "bg-amber-400 text-amber-950" : "text-ink-100 hover:bg-ink-600 hover:text-ink-100",
         "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent",
         className,
       )}

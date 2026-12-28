@@ -5,7 +5,7 @@
  */
 import type { Dir, EmoteIcon, PoiId, Pose, ScriptStep, WorldEffect, WorldTarget } from "@/animation/types";
 import type { Developer } from "@/data/types";
-import { Character, type QueuedStep, type Waypoint } from "./Character";
+import { Character, type Diag, type QueuedStep, type Waypoint } from "./Character";
 import { findPath } from "../world/Pathfinder";
 import type { TileMap } from "../world/TileMap";
 import { POI_BY_ID, ROOM_BY_ID, T, WORKSTATION_BY_ID, type Workstation } from "../world/officeLayout";
@@ -15,6 +15,8 @@ import { CHAT_LINES, COFFEE_LINES } from "@/game/copy";
 const WALK_SPEED = 74; // px per second
 /** Keyboard-controlled walking speed (px per second, independent of sim speed). */
 const PLAYER_SPEED = 120;
+/** Speed while holding Shift. */
+const RUN_SPEED = 210;
 /** How close (in tiles) a character must be to use something. */
 export const INTERACT_RANGE = 2.5;
 
@@ -36,7 +38,7 @@ export class CharacterManager {
   private lastStatus = new Map<string, string>();
   /** The character steered by the keyboard (the player), if any. */
   controlledId: string | null = null;
-  private input = { x: 0, y: 0 };
+  private input = { x: 0, y: 0, run: false };
 
   constructor(
     team: Developer[],
@@ -125,8 +127,19 @@ export class CharacterManager {
   }
 
   /** Keyboard direction for the controlled character (-1..1 on each axis). */
-  setInput(x: number, y: number) {
-    this.input = { x, y };
+  setInput(x: number, y: number, run = false) {
+    this.input = { x, y, run };
+  }
+
+  /** Player id, if the player is currently sprinting. */
+  isSprinting(id: string) {
+    const c = this.byId.get(id);
+    return !!c && c.sprinting && c.pose === "run";
+  }
+
+  setMarker(id: string, icon: Character["marker"]) {
+    const c = this.byId.get(id);
+    if (c) c.marker = icon;
   }
 
   /** Sit a character at its own workstation (no walking). */
@@ -226,21 +239,27 @@ export class CharacterManager {
 
   /** Move the controlled character by keyboard input. Returns true while moving. */
   private steer(c: Character, dt: number): boolean {
-    const { x, y } = this.input;
-    if (!x && !y) return false;
+    const { x, y, run } = this.input;
+    if (!x && !y) {
+      c.sprinting = false;
+      c.diag = "none";
+      return false;
+    }
     c.queue = [];
     c.running = null;
     c.eventBusy = false;
     if (c.isSeated) this.standUp(c);
     this.releaseSlot(c);
     const len = Math.hypot(x, y);
-    const step = PLAYER_SPEED * dt;
+    const step = (run ? RUN_SPEED : PLAYER_SPEED) * dt;
     const nx = c.x + (x / len) * step;
     const ny = c.y + (y / len) * step;
     if (this.canStand(nx, c.y)) c.x = nx;
     if (this.canStand(c.x, ny)) c.y = ny;
     c.dir = Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up";
-    c.setPose("walk");
+    c.diag = diagOf(x, y);
+    c.sprinting = run;
+    c.setPose(run ? "run" : "walk");
     c.status = "Walking around";
     return true;
   }
@@ -424,7 +443,10 @@ export class CharacterManager {
   private stepWalk(c: Character, dt: number) {
     const r = c.running;
     if (!r || r.kind !== "walk") return;
-    let budget = WALK_SPEED * this.speed * dt;
+    // urgent (non-ambient) walks are a jog
+    const urgent = !r.ambient && !c.dev.isPlayer;
+    if (urgent && c.pose === "walk") c.setPose("run");
+    let budget = WALK_SPEED * this.speed * dt * (urgent ? 1.6 : 1);
     while (budget > 0 && r.index < r.points.length) {
       const p = r.points[r.index];
       const dx = p.x - c.x;
@@ -433,6 +455,7 @@ export class CharacterManager {
       if (dist > 0.01) {
         if (Math.abs(dx) > Math.abs(dy) + 0.5) c.dir = dx > 0 ? "right" : "left";
         else c.dir = dy > 0 ? "down" : "up";
+        c.diag = diagOf(dx, dy);
       }
       if (dist <= budget) {
         c.x = p.x;
@@ -445,7 +468,10 @@ export class CharacterManager {
         budget = 0;
       }
     }
-    if (r.index >= r.points.length) this.arrive(c, r.arrive.face, r.arrive.sitAt);
+    if (r.index >= r.points.length) {
+      c.diag = "none";
+      this.arrive(c, r.arrive.face, r.arrive.sitAt);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -624,7 +650,7 @@ export class CharacterManager {
       if (c.running?.kind === "walk") this.stepWalk(c, dt);
       else if (c.running?.kind === "timed" && now >= c.running.until) {
         c.running = null;
-        if (!c.isSeated && c.pose !== "walk") c.setPose("idle");
+        if (!c.isSeated && c.pose !== "walk" && c.pose !== "run") c.setPose("idle");
       }
 
       if (!c.running && !c.queue.length) {
@@ -635,7 +661,7 @@ export class CharacterManager {
             if (c.pose !== "type" && c.pose !== "sit") c.setPose("type");
             c.status = "Working at desk";
           } else if (!steering) {
-            if (c.pose === "walk") c.setPose("idle");
+            if (c.pose === "walk" || c.pose === "run") c.setPose("idle");
             c.status = "Standing around";
           }
         } else if (!c.isSeated && c.dev.home && this.atHome(c)) {
@@ -682,4 +708,14 @@ export class CharacterManager {
     }
     return Math.floor(c.animTime * POSE_FPS[c.pose]);
   }
+}
+
+/** Diagonal facing when both axes move noticeably (ratio between ~1:2.5 and 2.5:1). */
+function diagOf(dx: number, dy: number): Diag {
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  if (ax < 0.01 || ay < 0.01) return "none";
+  const ratio = ax / ay;
+  if (ratio < 0.4 || ratio > 2.5) return "none";
+  return dy > 0 ? (dx > 0 ? "dr" : "dl") : dx > 0 ? "ur" : "ul";
 }

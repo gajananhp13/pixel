@@ -1,10 +1,10 @@
-# Pixel Developer World — Project Architecture
+# Solo Founder Simulator — Project Architecture
 
-A pixel-art office in which a team's GitHub activity is acted out by characters.
-Phase 1 is the frontend, driven by a mock event simulator. Phase 2 adds a
-backend: a GitHub App, a SQLite store and a live Server-Sent Events stream.
-It plugs into the same event contract, so the renderer and the animation
-mapping did not change. Signed-out visitors still get the mock office.
+A single-player pixel-art game. You are a solo founder in a co-working office
+full of bots; you have 30 days and ₹50,000 to turn an idea into a business.
+It runs entirely in the browser: no backend, database, auth, payments or real
+integrations. Game state is saved to localStorage. The map, engine and UI
+layout come from the earlier "Pixel Developer World / Lala Office" project.
 
 ## Stack
 
@@ -15,7 +15,7 @@ mapping did not change. Signed-out visitors still get the mock office.
 | Icons | lucide-react |
 | State | zustand (`src/store/appStore.ts`) |
 | Pixel renderer | Custom Canvas 2D engine (`src/engine`), with no game framework |
-| Backend (Phase 2) | Next.js route handlers, SQLite via built-in `node:sqlite`, Server-Sent Events, GitHub App |
+| Game state | zustand (`src/game/store.ts`), pure rules in `src/game/rules.ts`, saved to localStorage |
 
 Why a custom canvas engine instead of Phaser: the world needs only depth-sorted
 sprites, A* movement, a camera and a few particle effects. A small engine keeps
@@ -40,7 +40,7 @@ npm run build
  ┌────────────────────┐   publish(event, {mode})   ┌──────────────┐
  │ DevEventSource     │ ─────────────────────────▶ │ EventManager │  de-dupe by id,
  │  • MockEventSource │                            │  (event bus) │  chronological history
- │  • (Phase 2) WS/SSE│                            └──────┬───────┘
+ │   (bot buzz, off)  │                            └──────┬───────┘
  └────────────────────┘                                   │ subscribers
           ▲                         ┌─────────────────────┼──────────────────────┐
           │ trigger()               ▼                     ▼                      ▼
@@ -69,7 +69,7 @@ npm run build
 
 ```ts
 interface DevEvent {
-  id: string;            // stable id: Phase 2 uses the GitHub delivery id
+  id: string;            // stable id
   type: DevEventType;    // commit_pushed | pr_opened | pr_approved | pr_merged | merge_conflict
                          // | issue_created | issue_closed | ci_success | ci_failure
   repoId: string; actorId: string; timestamp: string; title: string;
@@ -80,9 +80,8 @@ interface DevEvent {
 ```
 
 Any source that implements `DevEventSource` (`attach`, `start`, `stop`,
-`isRunning`) can feed the bus. **To connect a backend in Phase 2, add a
-WebSocket/SSE source that emits `DevEvent`s and register it in
-`src/runtime/bootstrap.ts`.** Nothing downstream changes.
+`isRunning`) can feed the bus. Today only the mock "bot buzz" simulator is
+registered (in `src/runtime/bootstrap.ts`), and it is off by default.
 
 ### Animation contract (`src/animation/types.ts`)
 
@@ -135,12 +134,13 @@ src/
     bootstrap.ts       Wires sources → bus → store + world (runs once)
     actions.ts         UI commands: focusEvent, triggerEvent, replay, simulation controls
   store/appStore.ts    zustand store (feed, notifications, selection, settings…)
+  game/                The founder game (see "Game layer")
   components/
     layout/            AppShell, TopBar (repo selector, notifications, profile), Sidebar, MobileNav
-    world/             PixelWorld, WorldHud, EventControls, SelectionPopup, LocationCard, ReplayBar
-    panels/            RightPanel, RepositoryPanel, ActivityFeed, DeveloperProfile,
-                       NotificationSystem, AssistantPanel (Phase 3 placeholder)
-    views/             Repositories, Activity, Team, Replay, Settings pages
+    world/             PixelWorld, WorldHud, EventControls (end day, bot buzz), SelectionPopup,
+                       GameActions (costed actions), GameDialog (onboarding, challenges, day report, Founder Wrapped)
+    panels/            RightPanel → FounderPanel (dashboard), DeveloperProfile, AssistantPanel (Guru Bot advice)
+    views/             Startup (RepositoriesView), Journal (ActivityView), Bots (TeamView), Settings
     ui/                Primitives (Badge, Avatar, Panel, Toggle…), Popover
 ```
 
@@ -175,36 +175,38 @@ src/
 - Characters, portraits, boards (branch graph, activity, issues, pipeline, review screen), screens, LEDs, the clock, the AI terminal and all effects are drawn in code, with original designs.
 - Product name, logo (a pixel grid) and UI are original. No third-party product assets, branding or code were used.
 
-## Phase 2: backend and GitHub
+## Game layer (`src/game`)
 
-Setup: [docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md). The same Next.js app serves the API through route handlers in `src/app/api`. All server code lives in `src/server` and is never imported by client components.
+**Decision loop:**
+- `data/decisions.ts` holds data-driven questions, one employee per question. Each question has requirements, a priority and choices that reuse the `Choice`/`ActionOutcome` types.
+- `rules.ts` picks the next question for each employee (`nextDecisionFor`) and applies an answer (`answerDecision`). It validates the cost before any effect, so cash never goes negative.
+- `runtime.ts` runs a 200 ms proximity watcher. It sets "!" markers through `WorldEngine.setMarker` and opens the dialog when the founder walks up.
+- `components/world/GameDialog.tsx` renders `DecisionPrompt` and the result card.
 
 ```
-GitHub ──webhook──▶ /api/github/webhook ── verify HMAC ─▶ mapWebhook() (pure) ─▶ ingest (one SQLite transaction:
-                                                            delivery id + state changes + events, INSERT OR IGNORE)
-                                                                                 │
-              follow-ups (queue): conflict checks, repo sync ◀──────────────────┤
-                                                                                 ▼
-browser ◀── SSE /api/stream ◀── in-memory bus (filtered per user's repositories, id = event seq)
-browser ──▶ /api/workspace (repos, seated team, people, snapshots) · /api/events (history) · /api/settings
+UI (GameActions, GameDialog, EventControls) ──▶ runtime.ts ──▶ rules.ts (pure) ──▶ store.ts (zustand + localStorage)
+                                                   │                                    │
+                                                   └── acts it out: WorldEngine.play()  └── read by panels, views, HUD
+                                                       (pose, say, emote) + paintBoards()
 ```
 
-| Module | Role |
+| File | Role |
 | --- | --- |
-| `server/env.ts` | Reads configuration; `/api/health` reports missing names only |
-| `server/db.ts` | `node:sqlite` connection, schema, pruning, `tx()` |
-| `server/crypto.ts` | Token encryption (AES-256-GCM), webhook HMAC check, App JWT (RS256) |
-| `server/session.ts` | Random cookie token; only its SHA-256 is stored |
-| `server/http.ts` | Errors, in-memory rate limits, same-origin check |
-| `server/github/client.ts` | REST client: installation tokens, user tokens (with refresh), rate-limit budget |
-| `server/github/mapWebhook.ts` | Payload → `DevEvent`s + `StateChange`s + follow-ups. Pure, with deterministic event ids |
-| `server/github/sync.ts` | `handleWebhook`, background queue, repository sync and 7-day backfill, merge-conflict checks |
-| `server/store.ts` | Applies changes and stores events; read models: repositories, snapshots, history |
-| `server/people.ts` | Contributors → `Developer`s: appearance from the login, most active 12 get stable desks |
-| `server/users.ts` | Users, tokens, repository access (`/user/installations`), settings |
-| `server/workspace.ts` | Builds the workspace payload; refreshes access |
-| `server/bus.ts` | Live fan-out to open streams |
+| `types.ts` | Stats, startup, requirements, costs, actions, levels (missions), challenges |
+| `data/startup.ts` | Ideas and audiences, constants (30 days, ₹50,000, clock), burn/MRR/runway, INR formatting |
+| `data/bots.ts` | The 11 office bots, their desks and looks, the founder avatar |
+| `data/levels.ts` | 7 levels with objectives (flags, progress, metrics), stages, day pacing |
+| `data/interactions.ts` | Every interactive object and bot, and its costed actions |
+| `data/challenges.ts` | 25 challenges: triggers (time, after-action, random), choices, cooldowns |
+| `formulas.ts` | Seeded RNG and outcome formulas (launch, marketing, sales, pitches, chai…) |
+| `rules.ts` | State transitions: actions, challenges, levels, end of day, overnight economy, endings |
+| `report.ts` | Outcome and founder-type labels from real counters; share text |
+| `brain.ts` | Bot dialogue seam: scripted today, `registerBrain()` for an AI brain later |
+| `runtime.ts` | Proximity checks (WASD + E), scripts in the world, painting boards from state |
 
-Client side, `data/workspace.ts` is the single source for the team, repositories and snapshots in both modes. `runtime/bootstrap.ts` asks `/api/workspace` which mode to use. GitHub mode registers `events/sources/LiveEventSource.ts`, which implements the same `DevEventSource` contract as the simulator, so the EventManager, the mapping layer and the engine did not change. The world's team is fixed while it is mounted; "Seat new teammates" remounts it (`worldKey`).
+Rules: costs are checked before effects; cash and stats never go negative;
+customers never exceed users; one challenge is pending at a time; every roll
+comes from the seed stored in the state, so a save replays the same way.
 
-Scaling past one process means moving `bus.ts` and the rate-limit buckets to Redis or Postgres `LISTEN`/`NOTIFY`, and SQLite to Postgres. Only `src/server` changes.
+The old DevEvent pipeline remains as optional, cosmetic "bot buzz" (off by
+default). It never touches the game state.

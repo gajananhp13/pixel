@@ -10,6 +10,27 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
+export type GameTone = "gold" | "green" | "red" | "blue" | "purple" | "stone";
+
+/** Chunky 3D game button. `tone` picks the colour; it presses down on click. */
+export function GameButton({
+  tone = "stone",
+  size = "md",
+  className,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: GameTone; size?: "sm" | "md" | "lg" }) {
+  return (
+    <button
+      type="button"
+      className={cx("g-btn", `g-btn-${tone}`, size === "sm" ? "h-8 px-2.5 text-xs" : size === "lg" ? "h-12 px-5 text-base" : "h-10 px-4 text-sm", className)}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function IconButton({
   label,
   active,
@@ -18,18 +39,7 @@ export function IconButton({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className={cx(
-        "inline-flex h-9 w-9 items-center justify-center rounded-lg border text-ink-200 transition",
-        active ? "border-brand-500/60 bg-brand-500/20 text-brand-300" : "border-ink-700 bg-ink-850/90 hover:border-ink-500 hover:bg-ink-700 hover:text-white",
-        "disabled:cursor-not-allowed disabled:opacity-40",
-        className,
-      )}
-      {...rest}
-    >
+    <button type="button" aria-label={label} title={label} className={cx("g-btn h-10 w-10 shrink-0", active ? "g-btn-gold" : "g-btn-stone", className)} {...rest}>
       {children}
     </button>
   );
@@ -37,44 +47,48 @@ export function IconButton({
 
 export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: "neutral" | "mock" | "success" | "error" | "info" | "warning" | "brand"; className?: string }) {
   const tones = {
-    neutral: "bg-ink-700 text-ink-200 border-ink-600",
-    mock: "bg-amber-400/10 text-amber-300 border-amber-400/30",
-    success: "bg-emerald-400/10 text-emerald-300 border-emerald-400/30",
-    error: "bg-red-400/10 text-red-300 border-red-400/30",
-    info: "bg-sky-400/10 text-sky-300 border-sky-400/30",
-    warning: "bg-amber-400/10 text-amber-300 border-amber-400/30",
-    brand: "bg-brand-500/15 text-brand-300 border-brand-500/30",
+    neutral: "bg-ink-700 text-ink-100",
+    mock: "bg-amber-400 text-amber-950",
+    success: "bg-emerald-500 text-emerald-950",
+    error: "bg-red-500 text-white",
+    info: "bg-sky-400 text-sky-950",
+    warning: "bg-amber-400 text-amber-950",
+    brand: "bg-brand-500 text-white",
   };
-  return <span className={cx("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide", tones[tone], className)}>{children}</span>;
+  return (
+    <span className={cx("font-game inline-flex items-center gap-1 rounded-md border-2 border-[#2a2350] px-2 py-0.5 text-[11px] font-bold shadow-[inset_0_-2px_0_rgb(0_0_0/0.25)]", tones[tone], className)}>
+      {children}
+    </span>
+  );
 }
 
 export const SEVERITY_TEXT: Record<Severity, string> = {
-  info: "text-sky-300",
-  success: "text-emerald-300",
-  warning: "text-amber-300",
-  error: "text-red-300",
+  info: "text-sky-600",
+  success: "text-emerald-600",
+  warning: "text-amber-700",
+  error: "text-red-600",
 };
 
 export function EventIcon({ type, className = "h-4 w-4" }: { type: DevEventType; className?: string }) {
   switch (type) {
     case "commit_pushed":
-      return <ClipboardPen className={cx(className, "text-sky-300")} />;
+      return <ClipboardPen className={cx(className, "text-sky-600")} />;
     case "pr_opened":
-      return <Hourglass className={cx(className, "text-sky-300")} />;
+      return <Hourglass className={cx(className, "text-sky-600")} />;
     case "pr_approved":
-      return <Stamp className={cx(className, "text-emerald-300")} />;
+      return <Stamp className={cx(className, "text-emerald-600")} />;
     case "pr_merged":
-      return <Truck className={cx(className, "text-brand-300")} />;
+      return <Truck className={cx(className, "text-brand-600")} />;
     case "merge_conflict":
-      return <TriangleAlert className={cx(className, "text-red-300")} />;
+      return <TriangleAlert className={cx(className, "text-red-600")} />;
     case "issue_created":
-      return <Pin className={cx(className, "text-amber-300")} />;
+      return <Pin className={cx(className, "text-amber-700")} />;
     case "issue_closed":
-      return <CircleCheck className={cx(className, "text-emerald-300")} />;
+      return <CircleCheck className={cx(className, "text-emerald-600")} />;
     case "ci_success":
-      return <Wifi className={cx(className, "text-emerald-300")} />;
+      return <Wifi className={cx(className, "text-emerald-600")} />;
     case "ci_failure":
-      return <WifiOff className={cx(className, "text-red-300")} />;
+      return <WifiOff className={cx(className, "text-red-600")} />;
   }
 }
 
@@ -93,7 +107,7 @@ export function Avatar({ dev, size = 28, ring = false, className }: { dev?: Deve
   }, [dev]);
   return (
     <span
-      className={cx("relative inline-flex shrink-0 items-end justify-center overflow-hidden rounded-lg bg-ink-700", ring && "ring-2", className)}
+      className={cx("relative inline-flex shrink-0 items-end justify-center overflow-hidden rounded-lg border-2 border-[#2a2350] bg-ink-600", ring && "ring-2", className)}
       style={{ width: size, height: size, ...(ring && dev ? { ["--tw-ring-color" as string]: dev.color } : {}) }}
       title={dev?.name}
     >
@@ -133,44 +147,36 @@ export function formatTime(iso: string) {
 
 export function Panel({ title, icon, actions, children, className }: { title: ReactNode; icon?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx("rounded-xl border border-ink-700 bg-ink-850", className)}>
-      <header className="flex items-center justify-between gap-2 border-b border-ink-700 px-4 py-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-100">
+    <section className={cx("g-panel", className)}>
+      <header className="flex items-center justify-between gap-2 px-4 pb-1 pt-3.5">
+        <h2 className="g-title flex items-center gap-2 text-base">
           {icon}
           {title}
         </h2>
         {actions}
       </header>
-      <div className="p-4">{children}</div>
+      <div className="p-4 pt-2">{children}</div>
     </section>
+  );
+}
+
+/** Game switch with ON/OFF printed on the track. */
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className="g-switch">
+      <span />
+    </button>
   );
 }
 
 export function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description?: string }) {
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-4 py-2">
+    <div className="flex items-center justify-between gap-4 py-2">
       <span>
-        <span className="block text-sm font-medium text-ink-100">{label}</span>
+        <span className="font-game block text-sm font-semibold text-ink-100">{label}</span>
         {description ? <span className="mt-0.5 block text-xs text-ink-400">{description}</span> : null}
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={cx("relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition", checked ? "bg-brand-500" : "bg-ink-600")}
-      >
-        <span className={cx("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", checked ? "left-[18px]" : "left-0.5")} />
-      </button>
-    </label>
-  );
-}
-
-/** GitHub's mark (lucide-react ships no brand icons). */
-export function GithubMark({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className={className} fill="currentColor">
-      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-    </svg>
+      <Switch checked={checked} onChange={onChange} label={label} />
+    </div>
   );
 }

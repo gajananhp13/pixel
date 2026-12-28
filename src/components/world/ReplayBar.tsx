@@ -17,13 +17,13 @@ export function ReplayBar() {
   const cur = replay.current;
 
   return (
-    <div className="absolute bottom-3 left-1/2 z-30 w-[min(640px,calc(100%-1.5rem))] -translate-x-1/2 rounded-xl border border-sky-500/40 bg-ink-900/95 p-2.5 shadow-xl shadow-black/40 backdrop-blur">
+    <div className="absolute bottom-3 left-1/2 z-30 w-[min(640px,calc(100%-1.5rem))] -translate-x-1/2 rounded-xl border border-sky-500/40 bg-ink-900/95 p-2.5 shadow-xl shadow-[#2a2350]/20 backdrop-blur">
       <div className="flex items-center gap-2">
         <Badge tone="info">CCTV replay</Badge>
         <button
           type="button"
           onClick={() => (replay.playing ? replayController.pause() : replayController.play())}
-          className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/20 text-sky-200 hover:bg-sky-500/30"
+          className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/20 text-sky-700 hover:bg-sky-500/30"
           aria-label={replay.playing ? "Pause replay" : "Resume replay"}
         >
           {replay.playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -44,7 +44,7 @@ export function ReplayBar() {
         </div>
         <div className="hidden items-center rounded-lg bg-ink-800 p-0.5 sm:flex">
           {SPEEDS.map((s) => (
-            <button key={s} type="button" onClick={() => replayController.setSpeed(s)} className={cx("h-7 rounded-md px-2 text-xs font-semibold", replay.speed === s ? "bg-ink-600 text-white" : "text-ink-400 hover:text-ink-200")}>
+            <button key={s} type="button" onClick={() => replayController.setSpeed(s)} className={cx("h-7 rounded-md px-2 text-xs font-semibold", replay.speed === s ? "bg-ink-600 text-ink-100" : "text-ink-400 hover:text-ink-200")}>
               {s}x
             </button>
           ))}

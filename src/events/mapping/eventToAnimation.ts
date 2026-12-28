@@ -17,7 +17,7 @@ const trim = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…`
 function opsResponder(ctx: MappingContext, excludeId: string): Developer | undefined {
   const ops = ctx.team.filter((d) => /devops|platform|sre/i.test(d.role) && d.id !== excludeId);
   if (ops[0]) return ops[0];
-  // real teams have no roles from GitHub: the lead maintainer answers, else any colleague
+  // no explicit roles: the lead answers, else anyone
   return ctx.team.find((d) => /lead|maintainer/i.test(d.role) && d.id !== excludeId) ?? ctx.team.find((d) => d.id !== excludeId && !d.isBot && !d.isPlayer && d.deskId);
 }
 

@@ -5,8 +5,6 @@ import type { DevEvent, DevEventType, Severity } from "@/events/types";
 import type { WorldSelection } from "@/engine/core/WorldEngine";
 
 export type WorkspaceStatus = "loading" | "ready" | "error";
-/** Live GitHub stream state. "off" in mock mode. */
-export type ConnectionState = "off" | "connecting" | "live" | "reconnecting";
 
 export type View = "world" | "repositories" | "activity" | "team" | "replay" | "settings";
 
@@ -64,16 +62,10 @@ interface AppState {
   replay: ReplayState;
   /** Bumped whenever repositories, team or snapshots change. */
   dataVersion: number;
-  mode: "mock" | "github";
   workspaceStatus: WorkspaceStatus;
   workspaceError: string | null;
-  connection: ConnectionState;
-  /** Sign-in problem to show once (from the ?auth_error= redirect). */
-  authError: string | null;
   /** Changing it remounts the world (new team seated). */
   worldKey: number;
-  /** GitHub mode: the most active people changed since the office was built. */
-  teamChanged: boolean;
   worldReady: boolean;
   flashEventId: string | null;
 
@@ -95,14 +87,10 @@ interface AppState {
   setReplay: (r: Partial<ReplayState>) => void;
   bumpDataVersion: () => void;
   setWorkspaceStatus: (status: WorkspaceStatus, error?: string | null) => void;
-  setMode: (mode: "mock" | "github") => void;
-  setConnection: (c: ConnectionState) => void;
-  setAuthError: (e: string | null) => void;
   /** Replace the feed (used when switching data source). */
   resetEvents: () => void;
   setWorldReady: (r: boolean) => void;
   rebuildWorld: () => void;
-  setTeamChanged: (c: boolean) => void;
   setFlashEvent: (id: string | null) => void;
 }
 
@@ -129,13 +117,9 @@ export const useApp = create<AppState>((set) => ({
   sidebarCollapsed: false,
   replay: { active: false, playing: false, speed: 1, index: 0, total: 0, current: null },
   dataVersion: 0,
-  mode: "mock",
   workspaceStatus: "loading",
   workspaceError: null,
-  connection: "off",
-  authError: null,
   worldKey: 0,
-  teamChanged: false,
   worldReady: false,
   flashEventId: null,
 
@@ -166,12 +150,8 @@ export const useApp = create<AppState>((set) => ({
   setReplay: (r) => set((s) => ({ replay: { ...s.replay, ...r } })),
   bumpDataVersion: () => set((s) => ({ dataVersion: s.dataVersion + 1 })),
   setWorkspaceStatus: (workspaceStatus, error = null) => set({ workspaceStatus, workspaceError: error }),
-  setMode: (mode) => set({ mode }),
-  setConnection: (connection) => set({ connection }),
-  setAuthError: (authError) => set({ authError }),
   resetEvents: () => set({ events: [], notifications: [], toasts: [] }),
   setWorldReady: (worldReady) => set({ worldReady }),
   rebuildWorld: () => set((s) => ({ worldKey: s.worldKey + 1, selection: null, characterStatus: {} })),
-  setTeamChanged: (teamChanged) => set({ teamChanged }),
   setFlashEvent: (flashEventId) => set({ flashEventId }),
 }));

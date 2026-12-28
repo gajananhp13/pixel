@@ -1,68 +1,71 @@
 /**
- * Central product copy for Lala Office Simulator.
+ * Central product copy for Solo Founder Simulator.
  * Change the concept's wording here instead of inside components.
  */
 
 export const BRAND = {
-  product: "Lala Office Simulator",
-  tagline: "Survive the week at Lala Technologies",
-  company: "Lala Technologies Pvt. Ltd.",
-  companyShort: "Lala Technologies",
-  orgSlug: "lala-technologies",
-  description: "A pixel-art Indian workplace survival game. Explore the office, handle absurd situations and survive the working week.",
+  product: "Solo Founder Simulator",
+  tagline: "Everyone wants to be a founder. Until ten people need an answer from you.",
+  shortTagline: "30 days. Ten people. Every decision is yours.",
+  /** Shown before the player names their startup. */
+  company: "Your Startup",
+  companyShort: "Founder HQ",
+  orgSlug: "founder-hq",
+  sign: "FOUNDER HQ",
+  description: "A pixel-art founder decision game. Your ten department heads stop you with questions; your answers decide whether the company survives 30 days.",
 };
 
 export const NAV_LABELS = {
-  world: "Office Floor",
-  repositories: "Projects",
-  activity: "Noticeboard",
-  team: "Colleagues",
-  replay: "CCTV Footage",
+  world: "Office",
+  repositories: "Startup",
+  activity: "Journal",
+  team: "Team",
+  replay: "Replay",
   settings: "Settings",
 } as const;
 
 export const FEED_LABELS = {
   all: "All",
-  commits: "Work",
-  prs: "Approvals",
-  issues: "Notices",
-  ci: "Systems",
+  commits: "Product",
+  prs: "Reviews",
+  issues: "Customers",
+  ci: "Hosting",
 } as const;
 
 /** Text painted onto the office boards by the canvas engine. */
 export const BOARD_TEXT = {
-  branchTitle: "▶ DELIVERY",
-  activityTitle: "DAILY UPDATES",
+  branchTitle: "▶ STRATEGY",
+  activityTitle: "FOUNDER LOG",
   activityLive: "LIVE",
-  activityEmpty: "waiting for gossip…",
-  noticesTitle: (open: number) => `NOTICES · ${open} pinned`,
-  pipelineTitle: "SERVER STATUS",
+  activityEmpty: "nothing logged yet…",
+  noticesTitle: (open: number) => `FEEDBACK · ${open} pinned`,
+  pipelineTitle: "HOSTING",
   pipelineDown: "DOWN",
   pipelineUp: "UP",
-  pipelineIdle: "no checks yet",
-  reviewTitle: "LALA SIR'S TV",
-  reviewEmpty: "Hard work = success",
-  reviewPrefix: "REQ",
-  mergeShort: "done",
-  conflictShort: "clash",
+  pipelineIdle: "not set up",
+  reviewTitle: "DASHBOARD",
+  reviewEmpty: "Ship. Sell. Sleep.",
+  reviewPrefix: "FEAT",
+  mergeShort: "shipped",
+  conflictShort: "stuck",
   noRuns: "No checks yet",
 };
 
-/** Ambient lines NPCs say while wandering the office. */
+/** Ambient lines the bots say while wandering the office. */
 export const CHAT_LINES = [
-  "Chai pe chalein?",
-  "Sir is coming, look busy!",
-  "Lunch at 1:30?",
-  "Who broke the printer again?",
-  "Salary aaya kya?",
-  "Client changed the scope… again.",
-  "Bas 5 minute ka kaam hai.",
-  "Weekend pe aana padega.",
-  "Did you see Bunty's new car?",
-  "Meeting ka kya hua?",
+  "Have you talked to a user today?",
+  "Runway check?",
+  "Ship it!",
+  "Is this a feature or a bug?",
+  "Pricing is a feature.",
+  "Do things that don't scale.",
+  "My context window is full.",
+  "Who moved the whiteboard?",
+  "Retention > vanity metrics.",
+  "Beep. Growth hack detected.",
 ];
 
-export const COFFEE_LINES = ["Cutting chai ☕", "Ek aur chai!", "Adrak wali please", "Bas 2 minute break"];
+export const COFFEE_LINES = ["Chai ☕ loading…", "One more chai!", "Caffeine = runway", "2-minute break"];
 
 export const PLAYER_ID = "player";
 export const PLAYER_DESK = "desk-b3";

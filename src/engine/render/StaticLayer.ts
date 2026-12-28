@@ -5,6 +5,7 @@
 import type { Assets } from "../assets/AssetLoader";
 import { TILE_PAINT } from "../world/mapEdits";
 import { DOOR_FRAMES_H, DOOR_FRAMES_V, DOORS, MAIN_ENTRANCE, ROOMS, T, WALLS, WINDOWS, WORLD_H, WORLD_W, ROOM_BY_ID } from "../world/officeLayout";
+import { BRAND } from "@/game/copy";
 
 const CAP = "#2a2532";
 const CAP_LIGHT = "#3b3445";
@@ -256,10 +257,10 @@ function drawReceptionSign(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.textAlign = "center";
   ctx.fillStyle = "#fff7ed";
   ctx.font = "bold 13px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillText("LALA TECHNOLOGIES", x + w / 2, y + 19);
+  ctx.fillText(BRAND.sign, x + w / 2, y + 19);
   ctx.font = "8px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#ffedd5";
-  ctx.fillText("Pvt. Ltd. · \"Work is Worship\"", x + w / 2, y + 32);
+  ctx.fillText("Est. Day 1 · 100% bootstrapped", x + w / 2, y + 32);
   ctx.textAlign = "left";
 }
 

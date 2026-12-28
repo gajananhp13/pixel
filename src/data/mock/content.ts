@@ -1,64 +1,53 @@
-/** MOCK DATA — text templates for the simulated office buzz (work updates, approvals, notices, systems). */
+/** MOCK DATA — text templates for the optional simulated office buzz (the bots tinkering). */
 
 export const COMMIT_MESSAGES = [
-  "fixed GST rounding (again)",
-  "made the logo bigger as per Lala Sir",
-  "changed button colour to 'trust blue'",
-  "added Diwali offer banner",
-  "removed Diwali offer banner",
-  "hotfix: client said it's urgent",
-  "temporary fix (permanent)",
-  "updated Excel macro for attendance",
-  "OTP now retries 3 times",
-  "commented out failing test",
-  "added 'Remarks' column",
-  "client feedback round 7",
-  "reverted client feedback round 7",
-  "fixed typo in invoice: 'Sweats' -> 'Sweets'",
-  "increased PDF size limit to 210 KB",
-  "added loader so it looks faster",
-  "late fee calculation for leap years",
-  "biometric sync now ignores Bunty",
-  "moved demo data to production (oops)",
+  "simplified onboarding to one screen",
+  "fixed pricing page typo",
+  "added waitlist counter",
+  "renamed 'Submit' to 'Get started'",
+  "made the signup button bigger",
+  "removed three settings nobody used",
+  "added Razorpay test mode",
+  "faster dashboard load",
+  "fixed timezone bug (IST strikes again)",
+  "added empty states",
+  "wrote the FAQ",
+  "cached the expensive query",
+  "added referral link",
+  "dark mode (sorry)",
   "final_final_v3",
 ];
 
 export const PR_TITLES = [
-  "Approval: Diwali offer go-live",
-  "Approval: new logo (bigger)",
-  "Approval: weekend deployment plan",
-  "Approval: GST invoice format",
-  "Approval: increase PDF limit",
-  "Approval: parent login flow",
-  "Approval: leave policy v4",
-  "Approval: client demo script",
-  "Approval: hide 'Pending' salary status",
-  "Approval: OTP retry logic",
-  "Approval: remove Fun Friday (denied in advance)",
-  "Approval: new chai vendor",
+  "Review: new onboarding flow",
+  "Review: pricing page v2",
+  "Review: referral programme",
+  "Review: cheaper hosting setup",
+  "Review: export to Excel",
+  "Review: landing page headline B",
+  "Review: welcome email series",
+  "Review: payment reminders",
 ];
 
 export const ISSUE_TITLES = [
-  "AC remote missing since Monday",
-  "Printer jammed with Lala Sir's tax papers",
-  "Wi-Fi password changed, nobody told",
-  "Fun Friday attendance is mandatory",
-  "Client says 'site is slow on my nephew's phone'",
-  "Biometric machine doesn't recognise anyone",
-  "Pantry milk finished by 11 AM",
-  "Lift out of order (use stairs = fitness)",
-  "Parking reserved for Bunty's car",
-  "Salary slips will be shared 'soon'",
+  "Login fails on old Android phones",
+  "Customer can't find the export button",
+  "Signup email lands in spam",
+  "Dashboard slow with 500+ records",
+  "Pricing page confuses monthly vs yearly",
+  "Payment reminder sent twice",
+  "Typo on the homepage",
+  "User wants Hindi language support",
 ];
 
-export const WORKFLOWS = ["Power backup", "Office Wi-Fi", "Client server", "Biometric sync"];
+export const WORKFLOWS = ["App server", "Database backup", "Payments webhook", "Landing page"];
 
 export const CI_FAILURE_REASONS = [
-  "Inverter only powering Lala Sir's AC",
-  "Wi-Fi router rebooted by Shankar",
-  "Client server disk full of demo videos",
-  "Someone unplugged the server to charge a phone",
-  "Antivirus licence expired in 2022",
+  "Free-tier database ran out of rows",
+  "SSL certificate expired at midnight",
+  "Someone deployed on a Friday",
+  "Kodi pushed untested code",
+  "Hosting card payment declined",
 ];
 
-export const BRANCH_PREFIXES = ["task", "fix", "client", "urgent"];
+export const BRANCH_PREFIXES = ["feature", "fix", "experiment", "chore"];

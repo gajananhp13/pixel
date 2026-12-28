@@ -1,10 +1,9 @@
 /**
- * MOCK EVENT SOURCE — Phase 1 simulator.
+ * MOCK EVENT SOURCE — the simulated office buzz.
  *
- * Produces normalized DevEvents with a small amount of state so that the
- * activity stays coherent (approvals and merges refer to PRs that were opened,
- * closed issues existed, CI runs follow commits). Phase 2 swaps this for a
- * WebSocket source fed by verified GitHub webhooks; nothing downstream changes.
+ * Produces normalized office events with a small amount of state so that the
+ * activity stays coherent (approvals and ships refer to features that were
+ * opened, solved problems existed, server checks follow work). All local.
  */
 import type { DevEvent, DevEventSource, DevEventType, PublishContext } from "../types";
 import type { IssueSummary, PullRequestSummary, RepoSnapshot } from "@/data/types";
