@@ -1,11 +1,8 @@
 "use client";
-/**
- * Persists settings: localStorage in mock mode, the server (per user) in
- * GitHub mode, with localStorage as a fast first paint either way.
- */
+/** Persists settings in localStorage. */
 import { useApp, type AppSettings } from "@/store/appStore";
 
-const KEY = "pixel-world.settings.v1";
+const KEY = "solo-founder.settings.v1";
 let started = false;
 
 function readLocal(): Partial<AppSettings> {
@@ -16,25 +13,13 @@ function readLocal(): Partial<AppSettings> {
   }
 }
 
-export async function loadSettings(mode: "mock" | "github") {
-  const store = useApp.getState();
-  store.setSettings(readLocal());
-  if (mode !== "github") return;
-  try {
-    const res = await fetch("/api/settings", { credentials: "same-origin", cache: "no-store" });
-    if (res.ok) {
-      const { settings } = (await res.json()) as { settings: Partial<AppSettings> };
-      store.setSettings(settings);
-    }
-  } catch {
-    /* keep local copy */
-  }
+export function loadSettings() {
+  useApp.getState().setSettings(readLocal());
 }
 
-export function startSettingsSync(mode: "mock" | "github") {
+export function startSettingsSync() {
   if (started) return;
   started = true;
-  let timer: ReturnType<typeof setTimeout> | null = null;
   let last = JSON.stringify(useApp.getState().settings);
   useApp.subscribe((state) => {
     const next = JSON.stringify(state.settings);
@@ -45,15 +30,5 @@ export function startSettingsSync(mode: "mock" | "github") {
     } catch {
       /* private mode */
     }
-    if (mode !== "github") return;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      void fetch("/api/settings", {
-        method: "PUT",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: next,
-      }).catch(() => {});
-    }, 600);
   });
 }

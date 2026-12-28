@@ -1,43 +1,31 @@
 "use client";
 /**
- * The workspace the UI shows: who is in the office, which repositories exist
- * and their current state. In mock mode it is filled from the Phase 1 mock
- * data and simulator; in GitHub mode from /api/workspace.
+ * The workspace the UI shows: who is in the office, which product areas exist
+ * and their current state. Filled from local mock data and the simulator.
  *
  * Module-level so non-React code (engine, runtime) can read it synchronously.
  * React components call useWorkspace(), which re-renders on every change.
  */
 import { useApp } from "@/store/appStore";
-import type { Developer, Repository, RepoSnapshot, WorkspaceMode, WorkspacePayload, WorkspaceUser } from "./types";
+import type { Developer, Repository, RepoSnapshot } from "./types";
 import { MOCK_ORG, MOCK_REPOSITORIES } from "./mock/repositories";
 import { MOCK_TEAM } from "./mock/team";
 
 export interface Workspace {
-  mode: WorkspaceMode;
   org: string;
-  user?: WorkspaceUser;
-  installUrl?: string;
-  signInAvailable: boolean;
-  signInUrl?: string;
   repos: Repository[];
   team: Developer[];
   people: Developer[];
-  syncedAt?: string;
-  syncing: boolean;
 }
 
 let ws: Workspace = {
-  mode: "mock",
   org: MOCK_ORG,
-  signInAvailable: false,
   repos: MOCK_REPOSITORIES,
   team: MOCK_TEAM,
   people: MOCK_TEAM,
-  syncing: false,
 };
 let devById: Record<string, Developer> = index(MOCK_TEAM);
 let repoById: Record<string, Repository> = index(MOCK_REPOSITORIES);
-let snapshots: RepoSnapshot[] = [];
 let snapshotProvider: (() => RepoSnapshot[]) | null = null;
 
 function index<T extends { id: string }>(list: T[]): Record<string, T> {
@@ -49,8 +37,6 @@ const bump = () => useApp.getState().bumpDataVersion();
 export function getWorkspace(): Workspace {
   return ws;
 }
-
-export const isMock = () => ws.mode === "mock";
 
 /** Anyone who appears in the activity (desk or not). */
 export function devFor(id: string | undefined): Developer | undefined {
@@ -77,44 +63,19 @@ export function repoShort(id: string): string {
 }
 
 export function getSnapshots(): RepoSnapshot[] {
-  return snapshotProvider ? snapshotProvider() : snapshots;
+  return snapshotProvider ? snapshotProvider() : [];
 }
 
 export function getSnapshot(repoId: string): RepoSnapshot | undefined {
   return getSnapshots().find((s) => s.repoId === repoId);
 }
 
-/** Mock mode: snapshots come from the simulator. */
-export function setMockWorkspace(provider: () => RepoSnapshot[], signInAvailable: boolean, installUrl?: string, signInUrl?: string) {
-  ws = { ...ws, mode: "mock", org: MOCK_ORG, repos: MOCK_REPOSITORIES, team: MOCK_TEAM, people: MOCK_TEAM, signInAvailable, signInUrl, installUrl, user: undefined };
+/** Snapshots come from the simulator. */
+export function setMockWorkspace(provider: () => RepoSnapshot[]) {
+  ws = { org: MOCK_ORG, repos: MOCK_REPOSITORIES, team: MOCK_TEAM, people: MOCK_TEAM };
   devById = index(MOCK_TEAM);
   repoById = index(MOCK_REPOSITORIES);
   snapshotProvider = provider;
-  bump();
-}
-
-/** GitHub mode: everything from the server. The team never changes after the office is built. */
-export function setGithubWorkspace(p: WorkspacePayload, opts: { keepTeam?: boolean } = {}) {
-  const team = opts.keepTeam ? ws.team : p.team;
-  // people without a desk still need names and colors in the feed
-  const people = [...p.people];
-  for (const d of team) if (!people.some((x) => x.id === d.id)) people.push(d);
-  ws = {
-    mode: "github",
-    org: p.org,
-    user: p.user,
-    installUrl: p.installUrl,
-    signInAvailable: true,
-    repos: p.repos,
-    team,
-    people,
-    syncedAt: p.syncedAt,
-    syncing: !!p.syncing,
-  };
-  devById = index(people);
-  repoById = index(p.repos);
-  snapshots = p.snapshots;
-  snapshotProvider = null;
   bump();
 }
 

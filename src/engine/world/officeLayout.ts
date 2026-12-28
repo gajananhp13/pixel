@@ -108,8 +108,8 @@ export interface WindowDef {
 export const ROOMS: RoomDef[] = [
   {
     id: "review",
-    name: "Lala Sir's Cabin",
-    description: "The founder's cabin. Approvals, urgent tasks and life lessons are handed out across this desk.",
+    name: "Mentor's Cabin",
+    description: "Guru Bot's cabin, with your founder dashboard on the big TV.",
     rect: { x: 1, y: 4, w: 11, h: 10 },
     floor: "floor.tile-gray",
     accent: "#a78bfa",
@@ -118,7 +118,7 @@ export const ROOMS: RoomDef[] = [
   {
     id: "devfloor",
     name: "Work Floor",
-    description: "Open-plan floor with everyone's desks, the project progress board and the daily updates board.",
+    description: "Your laptop, the AI bots' desks, the strategy whiteboard and the metrics board. Most desks are empty: that's the solo life.",
     rect: { x: 13, y: 4, w: 20, h: 24 },
     floor: "floor.wood-light",
     accent: "#60a5fa",
@@ -127,7 +127,7 @@ export const ROOMS: RoomDef[] = [
   {
     id: "meeting",
     name: "Meeting Room",
-    description: "Status meetings that could have been an email, and the company noticeboard.",
+    description: "Customer calls, investor pitches and the feedback wall.",
     rect: { x: 34, y: 4, w: 11, h: 10 },
     floor: "floor.wood-warm",
     accent: "#fbbf24",
@@ -136,7 +136,7 @@ export const ROOMS: RoomDef[] = [
   {
     id: "lounge",
     name: "Chai Pantry",
-    description: "Shankar's chai counter, tiffin table and the office's real decision-making centre.",
+    description: "Chotu the Chai Bot's counter. Where founders recharge.",
     rect: { x: 1, y: 17, w: 11, h: 11 },
     floor: "floor.tile-cream",
     accent: "#f472b6",
@@ -144,8 +144,8 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "server",
-    name: "IT & CCTV Room",
-    description: "Servers, the IT helpdesk and the CCTV monitor Lala Sir checks more than his email.",
+    name: "Server Room",
+    description: "Hosting, deploys and the ops console. Every new user costs a little here.",
     rect: { x: 34, y: 17, w: 11, h: 11 },
     floor: "floor.server-grid",
     accent: "#34d399",
@@ -154,7 +154,7 @@ export const ROOMS: RoomDef[] = [
   {
     id: "cafeteria",
     name: "Cafeteria",
-    description: "Subsidised thalis, a samosa counter and long tables where lunch plans become office politics.",
+    description: "Cheap lunches and proper breaks. Skipping meals is not a growth strategy.",
     rect: { x: 1, y: 31, w: 20, h: 9 },
     floor: "floor.tile-pattern",
     accent: "#fb923c",
@@ -163,7 +163,7 @@ export const ROOMS: RoomDef[] = [
   {
     id: "reception",
     name: "Reception",
-    description: "The front door of Lala Technologies. Kavita checks you in, signs for couriers and knows who came late.",
+    description: "Reva the Front Desk Bot greets customers, partners and the occasional investor.",
     rect: { x: 22, y: 31, w: 23, h: 9 },
     floor: "floor.herringbone",
     accent: "#38bdf8",
@@ -300,7 +300,7 @@ export const WORKSTATION_BY_ID = Object.fromEntries(WORKSTATIONS.map((w) => [w.i
 export const POIS: PoiDef[] = [
   {
     id: "branchBoard",
-    name: "Project Progress Board",
+    name: "Strategy Whiteboard",
     room: "devfloor",
     slots: [
       { tx: 19, ty: 4, face: "up" },
@@ -310,11 +310,11 @@ export const POIS: PoiDef[] = [
       { tx: 21, ty: 5, face: "up" },
     ],
     anchor: { x: 19.5 * T, y: 2.5 * T },
-    description: "Every project's tasks moving toward delivery (or not).",
+    description: "Target audience, pricing, roadmap, experiments — and the pivot button.",
   },
   {
     id: "activityBoard",
-    name: "Daily Updates Board",
+    name: "Metrics Board",
     room: "devfloor",
     slots: [
       { tx: 27, ty: 4, face: "up" },
@@ -322,11 +322,11 @@ export const POIS: PoiDef[] = [
       { tx: 28, ty: 4, face: "up" },
     ],
     anchor: { x: 27.5 * T, y: 2.5 * T },
-    description: "Scrolling list of what everyone in the office just did.",
+    description: "Your startup's latest founder log.",
   },
   {
     id: "reviewScreen",
-    name: "Lala Sir's TV",
+    name: "Founder Dashboard TV",
     room: "review",
     slots: [
       { tx: 6, ty: 8, face: "up" },
@@ -335,11 +335,11 @@ export const POIS: PoiDef[] = [
       { tx: 4, ty: 8, face: "up" },
     ],
     anchor: { x: 6.5 * T, y: 5 * T },
-    description: "Approval requests on one channel, motivational videos on the other.",
+    description: "Cash, runway and users on the big screen. Plan your day here.",
   },
   {
     id: "reviewTable",
-    name: "Lala Sir's Desk",
+    name: "Mentor's Desk",
     room: "review",
     slots: [
       { tx: 4, ty: 11, face: "right" },
@@ -348,11 +348,11 @@ export const POIS: PoiDef[] = [
       { tx: 5, ty: 12, face: "up" },
     ],
     anchor: { x: 6.5 * T, y: 10.5 * T },
-    description: "Request approvals, receive 'urgent' tasks, manage your reputation.",
+    description: "Guru Bot's desk: idea checks, advice and the occasional investor intro.",
   },
   {
     id: "issueBoard",
-    name: "Noticeboard",
+    name: "Feedback Wall",
     room: "meeting",
     slots: [
       { tx: 37, ty: 4, face: "up" },
@@ -361,7 +361,7 @@ export const POIS: PoiDef[] = [
       { tx: 39, ty: 4, face: "up" },
     ],
     anchor: { x: 37.6 * T, y: 2.4 * T },
-    description: "Company notices, rules and complaints, pinned as sticky notes.",
+    description: "User interview notes and customer problems, pinned as sticky notes.",
   },
   {
     id: "meetingSofa",
@@ -375,11 +375,11 @@ export const POIS: PoiDef[] = [
       { tx: 43, ty: 12, face: "left" },
     ],
     anchor: { x: 39.5 * T, y: 9.5 * T },
-    description: "Where the daily status meeting happens. Speak, take notes or challenge the scope.",
+    description: "Customer calls, investor pitches and partner meetings.",
   },
   {
     id: "serverRacks",
-    name: "CCTV & Server Racks",
+    name: "Server Racks",
     room: "server",
     slots: [
       { tx: 38, ty: 20, face: "up" },
@@ -387,18 +387,18 @@ export const POIS: PoiDef[] = [
       { tx: 40, ty: 20, face: "up" },
     ],
     anchor: { x: 38.5 * T, y: 19.5 * T },
-    description: "The servers, and the CCTV monitor. They flash red when something goes down.",
+    description: "Your product's hosting. Flashes red when something goes down.",
   },
   {
     id: "serverConsole",
-    name: "IT Helpdesk",
+    name: "Ops Console",
     room: "server",
     slots: [
       { tx: 43, ty: 26, face: "up" },
       { tx: 42, ty: 26, face: "up" },
     ],
     anchor: { x: 43 * T, y: 24.5 * T },
-    description: "Raise a ticket. Wait. Raise another ticket.",
+    description: "Uptime checks and hosting costs.",
   },
   {
     id: "coffee",
@@ -411,7 +411,7 @@ export const POIS: PoiDef[] = [
       { tx: 5, ty: 19, face: "up" },
     ],
     anchor: { x: 7.5 * T, y: 18 * T },
-    description: "Shankar's chai. Restores energy. Comes with free gossip.",
+    description: "Chotu's chai. Quick energy. The third cup has side effects.",
   },
   {
     id: "lounge",
@@ -424,7 +424,7 @@ export const POIS: PoiDef[] = [
       { tx: 7, ty: 24, face: "up" },
     ],
     anchor: { x: 6.5 * T, y: 22 * T },
-    description: "Tiffin, gossip and long lunches.",
+    description: "Breaks and power naps. Rest is part of the job.",
   },
   {
     id: "huddle",
@@ -438,11 +438,11 @@ export const POIS: PoiDef[] = [
       { tx: 18, ty: 17, face: "down" },
     ],
     anchor: { x: 17.5 * T, y: 19 * T },
-    description: "Quick syncs with the team.",
+    description: "Design sprints with Pixel and Kodi.",
   },
   {
     id: "pairing",
-    name: "Pairing Station",
+    name: "Freelancer Desk",
     room: "devfloor",
     slots: [
       { tx: 24, ty: 18, face: "up" },
@@ -451,35 +451,35 @@ export const POIS: PoiDef[] = [
       { tx: 29, ty: 18, face: "up" },
     ],
     anchor: { x: 27 * T, y: 17 * T },
-    description: "Shared desks where Amit fixes your code in 10 minutes.",
+    description: "Hot desk for contractors: one-time cost, one specific task.",
   },
   {
     id: "aiTerminal",
-    name: "Office ChatBot Kiosk",
+    name: "Marketing Kiosk",
     room: "devfloor",
     slots: [{ tx: 31, ty: 19, face: "up" }],
     anchor: { x: 31.5 * T, y: 17 * T },
-    description: "Lala Sir's 'digital transformation' initiative. Trained on WhatsApp forwards.",
+    description: "Launch announcements, social posts and ad campaigns.",
   },
   {
     id: "myDesk",
-    name: "Your Desk (B3)",
+    name: "Your Laptop (Desk B3)",
     room: "devfloor",
     slots: [{ tx: 20, ty: 10, face: "down" }],
     anchor: { x: 19 * T + 40, y: 12 * T },
-    description: "Desk B3: a squeaky chair, a computer and someone's old tiffin in the drawer.",
+    description: "Where the product gets built. Build, fix, ship, repeat.",
   },
   {
     id: "exitDoor",
-    name: "Biometric & Main Door",
+    name: "Main Door",
     room: "reception",
     slots: [{ tx: 33, ty: 38, face: "down" }, { tx: 34, ty: 38, face: "down" }],
     anchor: { x: 33.5 * T, y: 39.5 * T },
-    description: "Punch in, punch out. Leaving before Lala Sir is a bold career move.",
+    description: "Go out to network and meet customers, or call it a day.",
   },
   {
     id: "receptionDesk",
-    name: "Reception Desk",
+    name: "Front Desk",
     room: "reception",
     slots: [
       { tx: 33, ty: 36, face: "up" },
@@ -488,11 +488,11 @@ export const POIS: PoiDef[] = [
       { tx: 35, ty: 36, face: "up" },
     ],
     anchor: { x: 33.5 * T, y: 33.5 * T },
-    description: "Visitor register, courier pile and a bowl of saunf. Kavita sees everyone who comes in late.",
+    description: "Support inbox, referrals and the visitor log.",
   },
   {
     id: "waitingArea",
-    name: "Waiting Sofa",
+    name: "Visitor Sofa",
     room: "reception",
     slots: [
       { tx: 27, ty: 37, face: "down" },
@@ -500,18 +500,18 @@ export const POIS: PoiDef[] = [
       { tx: 28, ty: 36, face: "left" },
     ],
     anchor: { x: 25 * T, y: 38.5 * T },
-    description: "Where candidates wait for interviews and clients wait for demos that are 'almost ready'.",
+    description: "Walk-in customers, curious visitors and the odd investor.",
   },
   {
     id: "awardsShelf",
-    name: "Awards Shelf",
+    name: "Milestone Shelf",
     room: "reception",
     slots: [
       { tx: 42, ty: 36, face: "up" },
       { tx: 43, ty: 36, face: "up" },
     ],
     anchor: { x: 42.5 * T, y: 33.5 * T },
-    description: "'Best Emerging Startup — Ward No. 7, 2016'. Polished every morning by Shankar.",
+    description: "Every level you clear earns a spot here.",
   },
   {
     id: "cafeCounter",
@@ -524,7 +524,7 @@ export const POIS: PoiDef[] = [
       { tx: 16, ty: 34, face: "up" },
     ],
     anchor: { x: 14.5 * T, y: 32.5 * T },
-    description: "Thali, samosa and 'chinese bhel'. Subsidised by Lala Sir, deducted from nobody knows where.",
+    description: "Lunch for ₹150. Energy for the afternoon.",
   },
   {
     id: "cafeTables",
@@ -539,7 +539,7 @@ export const POIS: PoiDef[] = [
       { tx: 18, ty: 37, face: "left" },
     ],
     anchor: { x: 10.5 * T, y: 37 * T },
-    description: "Long lunch tables. Who you sit with here matters more than your appraisal form.",
+    description: "Sit down, eat properly, think a little.",
   },
 ];
 

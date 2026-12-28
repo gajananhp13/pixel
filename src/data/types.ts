@@ -31,9 +31,9 @@ export interface Developer {
   appearance: Appearance;
   /** Accent color used in UI chips and the name tag. */
   color: string;
-  /** GitHub avatar (real contributors only). */
+  /** Optional avatar image. */
   avatarUrl?: string;
-  /** Bots (dependabot, github-actions…) never get a desk. */
+  /** Bots never get a desk. */
   isBot?: boolean;
   /** The player's own avatar: never wanders off on its own. */
   isPlayer?: boolean;
@@ -47,10 +47,10 @@ export interface Repository {
   description: string;
   language: string;
   defaultBranch: string;
-  /** Link to the repository on GitHub (real repositories only). */
+  /** Optional external link. */
   url?: string;
   private?: boolean;
-  /** Counters: fixed baselines for mock repositories, live numbers for GitHub ones. */
+  /** Counters: fixed baselines for the mock product areas. */
   baseline: {
     stars: number;
     openIssues: number;
@@ -61,7 +61,7 @@ export interface Repository {
 }
 
 // ---------------------------------------------------------------------------
-// Repository state shared by the mock simulator, the server and the UI.
+// Product-area state shared by the mock simulator and the UI.
 // ---------------------------------------------------------------------------
 
 export interface PullRequestSummary {
@@ -92,41 +92,4 @@ export interface RepoSnapshot {
   ci: { status: "success" | "failure" | "unknown"; workflow?: string; at?: string; reason?: string; url?: string };
   branches: string[];
   lastCommit?: { sha: string; message: string; actorId: string; at: string };
-}
-
-// ---------------------------------------------------------------------------
-// Workspace: what the UI shows. "mock" is the Phase 1 simulator; "github" is
-// real data from the signed-in user's GitHub App installations.
-// ---------------------------------------------------------------------------
-
-export type WorkspaceMode = "mock" | "github";
-
-export interface WorkspaceUser {
-  login: string;
-  name: string;
-  avatarUrl?: string;
-}
-
-export interface WorkspacePayload {
-  mode: WorkspaceMode;
-  /** Why the workspace is mock: GitHub is not configured on the server, or nobody is signed in. */
-  reason?: "not_configured" | "signed_out";
-  /** True when the server can start a GitHub sign-in. */
-  signInAvailable?: boolean;
-  /** Where "Sign in" goes: GitHub, or the development-only login. */
-  signInUrl?: string;
-  /** Link to install the GitHub App on more repositories. */
-  installUrl?: string;
-  org: string;
-  user?: WorkspaceUser;
-  repos: Repository[];
-  /** Developers with a desk in the office (at most one per workstation). */
-  team: Developer[];
-  /** Everyone who appears in the activity, including people without a desk and bots. */
-  people: Developer[];
-  snapshots: RepoSnapshot[];
-  /** ISO time of the last completed repository sync, if any. */
-  syncedAt?: string;
-  /** True while a background sync for this user's repositories is running. */
-  syncing?: boolean;
 }

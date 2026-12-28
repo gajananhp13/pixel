@@ -9,6 +9,7 @@
 import type { PoiId, RoomId } from "@/animation/types";
 import { FURNITURE, POIS, ROOMS, T, type FurnitureDef, type TileRect } from "./officeLayout";
 
+// Storage key kept from the earlier build so saved map edits survive the migration.
 const STORAGE_KEY = "lala-office-map-v1";
 const UNDO_LIMIT = 60;
 

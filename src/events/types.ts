@@ -1,9 +1,9 @@
 /**
- * Normalized development event contract.
+ * Normalized office event contract.
  *
- * Every source (the Phase 1 mock simulator, a Phase 2 GitHub webhook relay,
- * a replay of stored events) must produce this shape. Nothing downstream
- * (feed, notifications, animation mapping) ever sees a raw provider payload.
+ * Every source (the local simulator, a replay of stored events) produces this
+ * shape. Nothing downstream (feed, notifications, animation mapping) cares
+ * where it came from.
  */
 
 export const DEV_EVENT_TYPES = [
@@ -20,8 +20,8 @@ export const DEV_EVENT_TYPES = [
 
 export type DevEventType = (typeof DEV_EVENT_TYPES)[number];
 
-/** Where an event came from. Phase 1 only produces "mock" and "replay". */
-export type EventOrigin = "mock" | "replay" | "github";
+/** Where an event came from. */
+export type EventOrigin = "mock" | "replay";
 
 export type EventStatus =
   | "success"

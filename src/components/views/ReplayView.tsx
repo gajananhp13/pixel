@@ -38,22 +38,22 @@ export function ReplayView() {
     <div className="mx-auto max-w-4xl p-4 sm:p-6">
       <ViewHeader
         title="CCTV Footage"
-        subtitle="Shankar rewinds the CCTV: past office happenings play back in order, with the same animations. Replays are not pinned to the noticeboard again."
+        subtitle="Rewind the bots' background buzz: past office happenings play back in order. Replays never change your startup's numbers."
         icon={<History className="h-5 w-5" />}
       />
 
-      <section className="rounded-xl border border-ink-700 bg-ink-850 p-4">
+      <section className="g-panel p-4">
         <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
           <div className="space-y-3">
             <div>
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-400">Time range</div>
+              <div className="mb-1.5 g-title text-base">Time range</div>
               <div className="flex flex-wrap gap-1.5">
                 {RANGES.map((r) => (
                   <button
                     key={r.id}
                     type="button"
                     onClick={() => setRange(r.id)}
-                    className={cx("rounded-lg border px-3 py-1.5 text-sm", range === r.id ? "border-brand-500/60 bg-brand-500/15 text-white" : "border-ink-700 text-ink-300 hover:border-ink-500")}
+                    className={cx("rounded-lg border px-3 py-1.5 text-sm", range === r.id ? "border-brand-500/60 bg-brand-500/15 text-ink-100" : "border-ink-700 text-ink-300 hover:border-ink-500")}
                   >
                     {r.label}
                   </button>
@@ -61,17 +61,17 @@ export function ReplayView() {
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-400">What to watch</div>
+              <div className="mb-1.5 g-title text-base">What to watch</div>
               <FeedFilterTabs value={filter} onChange={setFilter} />
             </div>
             <div>
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-400">At most {limit} events (newest)</div>
+              <div className="mb-1.5 g-title text-base">At most {limit} events (newest)</div>
               <input type="range" min={5} max={60} step={5} value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="w-full max-w-xs accent-brand-500" aria-label="Maximum events to replay" />
             </div>
           </div>
           <div className="flex flex-col items-stretch justify-end gap-2 sm:w-48">
             <div className="text-sm text-ink-300">
-              <span className="text-2xl font-semibold text-white">{selected.length}</span> events
+              <span className="text-2xl font-semibold text-ink-100">{selected.length}</span> events
               <div className="text-xs text-ink-400">{repoId === "all" ? "all projects" : repoShort(repoId)}</div>
             </div>
             <button
@@ -91,8 +91,8 @@ export function ReplayView() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-ink-700 bg-ink-850">
-        <h2 className="border-b border-ink-700 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-400">Footage timeline (oldest first)</h2>
+      <section className="mt-4 g-panel">
+        <h2 className="border-b border-ink-700 px-4 py-2 g-title text-base">Footage timeline (oldest first)</h2>
         {selected.length === 0 ? <p className="py-10 text-center text-sm text-ink-400">No events in this range.</p> : null}
         <ol className="relative p-4 pl-8">
           <span className="absolute bottom-4 left-[19px] top-4 w-px bg-ink-700" />

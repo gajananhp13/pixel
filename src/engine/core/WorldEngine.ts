@@ -152,6 +152,7 @@ export class WorldEngine {
   private cleanup: (() => void)[] = [];
   settings: WorldSettings = { showNames: true, showRoomLabels: true, ambient: true, reduceMotion: false };
   private nextSmoke = 0;
+  private nextDust = 0;
   private editor: EditorState = { active: false, tool: "select", sprite: null, floor: "floor.wood-light" };
   private editSel: EditorSelection = null;
   private editDrag: { id: string; sx: number; sy: number; dx: number; dy: number } | null = null;
@@ -269,6 +270,22 @@ export class WorldEngine {
   }
 
   /** Distance in tiles from a character to where a target can be used. */
+  /** Forget held keys (e.g. a dialog opened mid-walk). */
+  releaseKeys() {
+    this.keys.clear();
+    this.characters.setInput(0, 0, false);
+  }
+
+  /** Is the player sprinting right now? */
+  isSprinting(id: string) {
+    return this.characters.isSprinting(id);
+  }
+
+  /** Persistent "!" style marker over a character's head (null clears it). */
+  setMarker(id: string, icon: EmoteIcon | null) {
+    this.characters.setMarker(id, icon);
+  }
+
   distanceTo(id: string, target: WorldTarget) {
     return this.characters.distanceTo(id, target);
   }
@@ -640,7 +657,14 @@ export class WorldEngine {
     const ky = (this.keys.has("arrowdown") || this.keys.has("s") ? 1 : 0) - (this.keys.has("arrowup") || this.keys.has("w") ? 1 : 0);
     const controlled = this.characters.controlledId;
     if (controlled && this.ready && !this.editor.active) {
-      this.characters.setInput(kx, ky);
+      const run = this.keys.has("shift");
+      this.characters.setInput(kx, ky, run);
+      // dust puffs behind a running founder
+      if ((kx || ky) && run && this.now > this.nextDust) {
+        this.nextDust = this.now + 0.12;
+        const pc = this.characters.get(controlled);
+        if (pc && !this.settings.reduceMotion) this.fx.dust(pc.x - kx * 6, pc.y);
+      }
       if ((kx || ky) && (this.camera.followId !== controlled || this.camera.zoom < 1.2)) this.follow(controlled);
     } else if (kx || ky) {
       const pan = 420 * dt;
@@ -684,14 +708,14 @@ export class WorldEngine {
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#0d0b12";
+    ctx.fillStyle = "#e6e0f4";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     if (!this.ready || !this.staticLayer) {
       ctx.fillStyle = "#94a3b8";
       ctx.font = `600 ${14 * dpr}px ui-sans-serif, system-ui`;
       ctx.textAlign = "center";
-      ctx.fillText("Opening Lala Technologies…", canvas.width / 2, canvas.height / 2);
+      ctx.fillText("Opening Founder HQ…", canvas.width / 2, canvas.height / 2);
       ctx.textAlign = "left";
       return;
     }
@@ -831,7 +855,7 @@ export class WorldEngine {
 
   private drawCharacter(ctx: CanvasRenderingContext2D, c: Character, now: number) {
     const frame = this.characters.frameOf(c, now);
-    const img = this.sprites.frame(c.id, c.dev.appearance, c.pose, c.dir, frame);
+    const img = this.sprites.frame(c.id, c.dev.appearance, c.pose, c.dir, frame, c.diag);
     const shake = c.pose === "alert" && !this.settings.reduceMotion ? Math.round(Math.sin(now * 40) * 0.8) : 0;
     const x = Math.round(c.x - ANCHOR_X + shake);
     const y = Math.round(c.y - ANCHOR_Y - c.jump);
@@ -1022,6 +1046,27 @@ export class WorldEngine {
         ctx.fillText(e.g, ex, ey + 4.5);
         ctx.textAlign = "left";
         top = ey - r - 2;
+      }
+      // persistent marker ("!" = has a question for you)
+      if (c.marker && !c.emote) {
+        const e = EMOTE_GLYPH[c.marker];
+        const bounce = this.settings.reduceMotion ? 0 : Math.abs(Math.sin(now * 4)) * 4;
+        const ex = p.x;
+        const ey = top - 18 - bounce;
+        ctx.fillStyle = "#2a2350";
+        ctx.beginPath();
+        ctx.arc(ex, ey, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = e.bg;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = e.fg;
+        ctx.font = "900 15px ui-sans-serif, system-ui, Segoe UI Symbol, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(e.g, ex, ey + 5);
+        ctx.textAlign = "left";
+        top = ey - 13;
       }
       // speech bubble
       if (c.bubble) this.drawBubble(ctx, p.x, top - 4, c.bubble.text, c.bubble.tone);
@@ -1284,6 +1329,7 @@ export class WorldEngine {
       if (isTyping(e) || !this.canvas || this.canvas.offsetParent === null) return;
       const k = e.key.toLowerCase();
       if (this.editor.active && this.editorKey(k, e)) return;
+      if (k === "shift") this.keys.add("shift");
       if (["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"].includes(k)) {
         this.keys.add(k);
         if (!this.characters.controlledId) this.camera.followId = null;

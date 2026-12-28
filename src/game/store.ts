@@ -5,9 +5,9 @@
  * Saved to localStorage so a refresh keeps the current day.
  */
 import { create } from "zustand";
-import { initialState, type GameState } from "./rules";
+import { initialState, type ActionResult, type GameState } from "./rules";
 
-const SAVE_KEY = "lala-office-save-v1";
+const SAVE_KEY = "solo-founder-save-v3";
 
 export const useGame = create<GameState>(() => initialState());
 
@@ -21,7 +21,7 @@ export function hydrateGame() {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as GameState;
-      if (saved?.version === 1) useGame.setState({ ...initialState(), ...saved, lastResult: null }, true);
+      if (saved?.version === 3) useGame.setState({ ...initialState(), ...saved, lastResult: null }, true);
     }
   } catch {
     /* corrupt save: start fresh */
@@ -34,6 +34,9 @@ export function hydrateGame() {
     }
   });
 }
+
+/** The answer card shown after a decision, until the player closes it. */
+export const useDecisionResult = create<{ result: ActionResult | null; employeeId: string | null; reaction: string }>(() => ({ result: null, employeeId: null, reaction: "" }));
 
 export function resetGameState() {
   useGame.setState(initialState(), true);
