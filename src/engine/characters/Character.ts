@@ -12,6 +12,9 @@ export interface Waypoint {
   y: number;
 }
 
+/** Diagonal facing while moving (sprites draw a three-quarter view). */
+export type Diag = "none" | "dl" | "dr" | "ul" | "ur";
+
 export type Running =
   | {
       kind: "walk";
@@ -30,6 +33,12 @@ export class Character {
   x = 0;
   y = 0;
   dir: Dir = "up";
+  /** Set while moving diagonally; overrides `dir` for the sprite. */
+  diag: Diag = "none";
+  /** Player is holding Shift. */
+  sprinting = false;
+  /** Persistent marker over the head (e.g. "!" when they have a question). */
+  marker: EmoteIcon | null = null;
   pose: Pose = "type";
   /** Accumulated animation time for the current pose (seconds). */
   animTime = 0;

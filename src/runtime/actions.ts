@@ -7,8 +7,6 @@ import { replayController } from "@/events/ReplayController";
 import { EVENT_SEVERITY, type DevEvent, type DevEventType } from "@/events/types";
 import { getWorldEngine } from "@/engine/worldRef";
 import { useApp } from "@/store/appStore";
-import { refreshWorkspace } from "./bootstrap";
-import { getWorkspace } from "@/data/workspace";
 
 const toneOf = (e: DevEvent) => {
   const s = EVENT_SEVERITY[e.type];
@@ -57,30 +55,27 @@ export function focusTarget(target: WorldTarget) {
   });
 }
 
-/** Mock mode only: simulate an event. Real GitHub data is never faked. */
+/** Simulate an office happening. */
 export function triggerEvent(type: DevEventType, actorId?: string) {
   const store = useApp.getState();
-  if (store.mode !== "mock") return null;
   const repoId = store.repoId === "all" ? undefined : store.repoId;
   return mockEventSource.trigger(type, { actorId, repoId });
 }
 
 export function setSimulationRunning(running: boolean) {
-  if (useApp.getState().mode !== "mock") return;
   if (running) mockEventSource.start();
   else mockEventSource.stop();
   useApp.getState().setSimulation({ running });
 }
 
 export function setSimulationSpeed(speed: number) {
-  if (useApp.getState().mode !== "mock") return;
   mockEventSource.setSpeed(speed);
   useApp.getState().setSimulation({ speed });
 }
 
 export function setRepoScope(repoId: string) {
   useApp.getState().setRepo(repoId);
-  if (useApp.getState().mode === "mock") mockEventSource.setRepoScope(repoId === "all" ? null : repoId);
+  mockEventSource.setRepoScope(repoId === "all" ? null : repoId);
 }
 
 let resumeAfterReplay = false;
@@ -98,31 +93,4 @@ export function stopReplay() {
   replayController.stop();
   if (resumeAfterReplay) setSimulationRunning(true);
   resumeAfterReplay = false;
-}
-
-// ---------------------------------------------------------------------------
-// GitHub account
-// ---------------------------------------------------------------------------
-
-export function signIn() {
-  window.location.href = getWorkspace().signInUrl ?? "/api/auth/login";
-}
-
-export async function signOut() {
-  await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
-  window.location.href = "/";
-}
-
-/** Re-read repository access and re-sync from GitHub. Returns a message for the UI. */
-export async function syncNow(): Promise<string> {
-  try {
-    const res = await fetch("/api/repos/sync", { method: "POST", credentials: "same-origin" });
-    const body = await res.json().catch(() => ({}));
-    if (res.status === 429) return `Sync was just requested. Try again in ${body.retryAfter ?? 60} s.`;
-    if (!res.ok) return body.error ?? "Sync failed.";
-    setTimeout(() => void refreshWorkspace(), 2500);
-    return `Syncing ${body.queued} repositor${body.queued === 1 ? "y" : "ies"} from GitHub…`;
-  } catch {
-    return "Could not reach the server.";
-  }
 }

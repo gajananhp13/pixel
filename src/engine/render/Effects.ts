@@ -81,6 +81,11 @@ export class Effects {
     this.particles.push({ x: x + (Math.random() - 0.5) * 10, y, vx: (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 10, life: 0, max: 2.2, color: "rgba(60,60,70,0.5)", size: 6 + Math.random() * 4, spin: 0, kind: "smoke" });
   }
 
+  /** Little dust puff at a runner's feet. */
+  dust(x: number, y: number) {
+    this.particles.push({ x: x + (Math.random() - 0.5) * 6, y: y - 2, vx: (Math.random() - 0.5) * 18, vy: -6 - Math.random() * 6, life: 0, max: 0.45, color: "rgba(150,135,120,0.55)", size: 3 + Math.random() * 2, spin: 0, kind: "smoke" });
+  }
+
   alert(at: WorldTarget, text: string, tone: Tone, now: number, ms: number) {
     this.alerts.push({ id: ++this.seq, at, text, tone, start: now, until: now + ms / 1000 });
   }

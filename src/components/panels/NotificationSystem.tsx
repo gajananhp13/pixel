@@ -8,13 +8,6 @@ import { focusEvent } from "@/runtime/actions";
 import { useApp, type AppNotification } from "@/store/appStore";
 import { Avatar, EventIcon, SEVERITY_TEXT, cx } from "@/components/ui/primitives";
 
-const BORDER: Record<AppNotification["severity"], string> = {
-  info: "border-sky-500/40",
-  success: "border-emerald-500/40",
-  warning: "border-amber-500/40",
-  error: "border-red-500/60",
-};
-
 function Toast({ n }: { n: AppNotification }) {
   const dismiss = useApp((s) => s.dismissToast);
   const markRead = useApp((s) => s.markRead);
@@ -24,7 +17,7 @@ function Toast({ n }: { n: AppNotification }) {
   }, [n.id, n.severity, dismiss]);
 
   return (
-    <div role="status" className={cx("animate-toast-in pointer-events-auto flex w-[320px] max-w-full items-start gap-2.5 rounded-xl border bg-ink-900/95 p-3 shadow-xl shadow-black/50 backdrop-blur", BORDER[n.severity])}>
+    <div role="status" className="g-panel animate-toast-in pointer-events-auto flex w-[320px] max-w-full items-start gap-2.5 p-3">
       <span className="relative">
         <Avatar dev={devFor(n.actorId)} size={32} />
         <span className="absolute -bottom-1 -right-1 rounded-full bg-ink-900 p-[2px]">
@@ -44,12 +37,12 @@ function Toast({ n }: { n: AppNotification }) {
             dismiss(n.id);
             if (e) focusEvent(e);
           }}
-          className="mt-1.5 rounded-md bg-ink-700 px-2 py-1 text-[11px] font-semibold text-ink-100 hover:bg-ink-600"
+          className="g-btn g-btn-blue mt-2 h-7 px-2.5 text-xs"
         >
           Show in office
         </button>
       </div>
-      <button type="button" onClick={() => dismiss(n.id)} aria-label="Dismiss" className="rounded-md p-0.5 text-ink-500 hover:bg-ink-700 hover:text-white">
+      <button type="button" onClick={() => dismiss(n.id)} aria-label="Dismiss" className="g-btn g-btn-stone h-6 w-6 p-0">
         <X className="h-3.5 w-3.5" />
       </button>
     </div>

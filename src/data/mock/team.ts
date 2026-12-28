@@ -1,9 +1,9 @@
 /**
- * MOCK DATA — everyone in the Lala Technologies office (fictional), plus the
- * player's own avatar. Profiles and dialogue live in src/game/data.
+ * MOCK DATA — the office bots (fictional), plus the founder's own avatar.
+ * Profiles and dialogue live in src/game/data.
  */
 import type { Developer } from "../types";
-import { OFFICE_STAFF, playerDeveloper } from "@/game/data/npcs";
+import { OFFICE_STAFF, playerDeveloper } from "@/game/data/bots";
 
 export const MOCK_TEAM: Developer[] = [...OFFICE_STAFF, playerDeveloper("You")];
 

@@ -184,6 +184,10 @@ interface Spec {
   arms: ArmMode;
   armPhase: number; // small per-frame variation
   expr: Expr;
+  /** Three-quarter turn toward the viewer's right (1) for diagonal facing; 0 = straight. */
+  turn?: number;
+  /** Stride multiplier for side-view legs (running takes bigger steps). */
+  stride?: number;
 }
 
 const HCX = 13.5;
@@ -288,6 +292,22 @@ function drawHair(b: Buf, p: Palette, s: Spec, style: HairStyle) {
   }
 }
 
+/** Three-quarter views: more hair on the far side, an ear on the near side. */
+function drawTurnDetails(b: Buf, p: Palette, s: Spec) {
+  if (!s.turn) return;
+  const oy = s.oy + s.headOy;
+  if (s.view === "front") {
+    // the far (left) side of the head turns away: hair covers it
+    for (let y = 5 + oy; y <= 15 + oy; y++) for (let x = 3; x <= 7; x++) if (inHead(x, y, oy) && (x < 6 || y < 11 + oy)) b.set(x, y, p.hair);
+  } else if (s.view === "back") {
+    // the near (right) ear and cheek peek out
+    b.set(23, 14 + oy, p.skin);
+    b.set(23, 15 + oy, p.skinShade);
+    b.set(22, 17 + oy, p.skin);
+    for (let y = 5 + oy; y <= 16 + oy; y++) b.set(5, y, p.hairShade);
+  }
+}
+
 function drawHeadphones(b: Buf, p: Palette, s: Spec) {
   const oy = s.oy + s.headOy;
   if (s.view === "side") {
@@ -319,6 +339,7 @@ function drawTorso(b: Buf, p: Palette, s: Spec) {
   b.rect(8, 21 + oy, 19, 30 + oy, p.shirt);
   b.set(8, 21 + oy, 0);
   b.set(19, 21 + oy, 0);
+  if (s.turn) for (let y = 22 + oy; y <= 30 + oy; y++) b.set(8, y, p.shirtShade);
   for (let y = 22 + oy; y <= 30 + oy; y++) b.set(19, y, p.shirtShade);
   for (let x = 8; x <= 19; x++) b.set(x, 30 + oy, p.shirtShade);
   if (s.view === "front") {
@@ -336,7 +357,8 @@ function drawLegs(b: Buf, p: Palette, s: Spec) {
   const oy = s.oy;
   if (s.legs === "none") return;
   if (s.view === "side") {
-    const off = s.legs === "stepA" ? 2 : s.legs === "stepB" ? -2 : 0;
+    const k = s.stride ?? 1;
+    const off = Math.round((s.legs === "stepA" ? 2 : s.legs === "stepB" ? -2 : 0) * k);
     const legX = [12 + off, 13 - off];
     legX.forEach((x0, i) => {
       b.rect(x0, 33 + oy, x0 + 2, 36 + oy, i === 0 ? p.pants : p.pantsShade);
@@ -344,14 +366,18 @@ function drawLegs(b: Buf, p: Palette, s: Spec) {
     });
     return;
   }
-  const liftL = s.legs === "stepA" ? 1 : 0;
-  const liftR = s.legs === "stepB" ? 1 : 0;
-  b.rect(9, 33 + oy, 12, 36 + oy - liftL, p.pants);
-  b.rect(15, 33 + oy, 18, 36 + oy - liftR, p.pants);
-  b.rect(9, 33 + oy, 9, 36 + oy - liftL, p.pantsShade);
-  b.rect(18, 33 + oy, 18, 36 + oy - liftR, p.pantsShade);
-  b.rect(8, 37 + oy - liftL, 12, 39 + oy - liftL, p.shoes);
-  b.rect(15, 37 + oy - liftR, 19, 39 + oy - liftR, p.shoes);
+  const big = (s.stride ?? 1) > 1 ? 2 : 1;
+  const liftL = s.legs === "stepA" ? big : 0;
+  const liftR = s.legs === "stepB" ? big : 0;
+  // three-quarter views: the stepping foot moves toward the turn
+  const sL = s.turn && s.legs === "stepA" ? 1 : 0;
+  const sR = s.turn && s.legs === "stepB" ? 1 : 0;
+  b.rect(9 + sL, 33 + oy, 12 + sL, 36 + oy - liftL, p.pants);
+  b.rect(15 + sR, 33 + oy, 18 + sR, 36 + oy - liftR, p.pants);
+  b.rect(9 + sL, 33 + oy, 9 + sL, 36 + oy - liftL, p.pantsShade);
+  b.rect(18 + sR, 33 + oy, 18 + sR, 36 + oy - liftR, p.pantsShade);
+  b.rect(8 + sL, 37 + oy - liftL, 12 + sL, 39 + oy - liftL, p.shoes);
+  b.rect(15 + sR, 37 + oy - liftR, 19 + sR, 39 + oy - liftR, p.shoes);
 }
 
 function arm(b: Buf, p: Palette, x0: number, x1: number, sleeveTop: number, sleeveBot: number, handTop: number, handBot: number) {
@@ -507,11 +533,12 @@ function drawFace(b: Buf, p: Palette, s: Spec, a: Appearance) {
     }
     return;
   }
-  // front
+  // front (shifted toward the turn for three-quarter views)
+  const t = s.turn ? 2 : 0;
   const eyeTop = s.expr === "lookup" ? 12 : 13;
   const eyes: [number, number][] = [
-    [9, 10],
-    [17, 18],
+    [9 + t, 10 + t],
+    [17 + t, 18 + t],
   ];
   for (const [x0, x1] of eyes) {
     if (s.expr === "blink") {
@@ -531,18 +558,20 @@ function drawFace(b: Buf, p: Palette, s: Spec, a: Appearance) {
     }
   }
   // blush
-  b.set(7, 17 + oy, p.blush);
-  b.set(8, 17 + oy, p.blush);
-  b.set(19, 17 + oy, p.blush);
-  b.set(20, 17 + oy, p.blush);
+  if (!t) {
+    b.set(7, 17 + oy, p.blush);
+    b.set(8, 17 + oy, p.blush);
+  }
+  b.set(19 + t, 17 + oy, p.blush);
+  b.set(20 + t, 17 + oy, p.blush);
   // mouth
   if (s.expr === "happy") {
-    b.rect(12, 18 + oy, 15, 18 + oy, p.mouth);
-    b.rect(13, 19 + oy, 14, 19 + oy, p.mouth);
+    b.rect(12 + t, 18 + oy, 15 + t, 18 + oy, p.mouth);
+    b.rect(13 + t, 19 + oy, 14 + t, 19 + oy, p.mouth);
   } else if (s.expr === "talk" || s.expr === "wide") {
-    b.rect(13, 18 + oy, 14, 19 + oy, p.mouth);
+    b.rect(13 + t, 18 + oy, 14 + t, 19 + oy, p.mouth);
   } else {
-    b.rect(13, 18 + oy, 14, 18 + oy, p.mouth);
+    b.rect(13 + t, 18 + oy, 14 + t, 18 + oy, p.mouth);
   }
   if (a.glasses) {
     for (const [x0, x1] of eyes) {
@@ -555,7 +584,7 @@ function drawFace(b: Buf, p: Palette, s: Spec, a: Appearance) {
       b.set(x1 + 1, 14 + oy, p.glass);
       b.set(x1 + 1, 15 + oy, p.glass);
     }
-    b.rect(12, 13 + oy, 15, 13 + oy, p.glass);
+    b.rect(12 + t, 13 + oy, 15 + t, 13 + oy, p.glass);
   }
 }
 
@@ -566,6 +595,7 @@ function drawFace(b: Buf, p: Palette, s: Spec, a: Appearance) {
 export const POSE_FRAMES: Record<Pose, number> = {
   idle: 2,
   walk: 4,
+  run: 4,
   sit: 2,
   type: 2,
   talk: 2,
@@ -581,6 +611,7 @@ export const POSE_FRAMES: Record<Pose, number> = {
 export const POSE_FPS: Record<Pose, number> = {
   idle: 1,
   walk: 8,
+  run: 13,
   sit: 1,
   type: 6,
   talk: 4,
@@ -592,10 +623,17 @@ export const POSE_FPS: Record<Pose, number> = {
   present: 3,
 };
 
-function specFor(pose: Pose, dir: Dir, frame: number): { spec: Spec; mirror: boolean } {
-  const mirror = dir === "left";
+export type Diag = "none" | "dl" | "dr" | "ul" | "ur";
+
+function specFor(pose: Pose, dir: Dir, frame: number, diag: Diag = "none"): { spec: Spec; mirror: boolean } {
+  const turning = diag !== "none" && (pose === "walk" || pose === "run" || pose === "idle");
+  let mirror = dir === "left";
   let view: View = dir === "up" ? "back" : dir === "down" ? "front" : "side";
-  const spec: Spec = { view, oy: 0, headOy: 0, legs: "stand", arms: "down", armPhase: 0, expr: "normal" };
+  if (turning) {
+    view = diag[0] === "d" ? "front" : "back";
+    mirror = diag[1] === "l";
+  }
+  const spec: Spec = { view, oy: 0, headOy: 0, legs: "stand", arms: "down", armPhase: 0, expr: "normal", turn: turning ? 1 : 0 };
 
   switch (pose) {
     case "idle":
@@ -606,6 +644,17 @@ function specFor(pose: Pose, dir: Dir, frame: number): { spec: Spec; mirror: boo
       spec.legs = f === 1 ? "stepA" : f === 3 ? "stepB" : "stand";
       spec.oy = f === 1 || f === 3 ? -1 : 0;
       spec.armPhase = view === "side" ? (f === 1 ? 2 : f === 3 ? -2 : 0) : f === 1 ? 1 : f === 3 ? -1 : 0;
+      break;
+    }
+    case "run": {
+      // bigger stride, both feet off the ground in turns, arms pumping
+      const f = frame % 4;
+      spec.legs = f % 2 === 0 ? "stepA" : "stepB";
+      spec.stride = 1.6;
+      spec.oy = f === 1 || f === 3 ? -2 : 0;
+      spec.headOy = view === "side" ? 1 : 0;
+      spec.armPhase = view === "side" ? (f % 2 === 0 ? 3 : -3) : f % 2 === 0 ? 1 : -1;
+      spec.expr = "normal";
       break;
     }
     case "sit":
@@ -662,12 +711,12 @@ function specFor(pose: Pose, dir: Dir, frame: number): { spec: Spec; mirror: boo
       spec.expr = "talk";
       break;
   }
-  return { spec, mirror: mirror && spec.view === "side" };
+  return { spec, mirror: mirror && (spec.view === "side" || !!spec.turn) };
 }
 
-function renderFigure(a: Appearance, pose: Pose, dir: Dir, frame: number): HTMLCanvasElement {
+function renderFigure(a: Appearance, pose: Pose, dir: Dir, frame: number, diag: Diag): HTMLCanvasElement {
   const p = palette(a);
-  const { spec, mirror } = specFor(pose, dir, frame);
+  const { spec, mirror } = specFor(pose, dir, frame, diag);
   const b = new Buf(SPRITE_W, SPRITE_H);
 
   if (spec.view === "back") {
@@ -676,6 +725,7 @@ function renderFigure(a: Appearance, pose: Pose, dir: Dir, frame: number): HTMLC
     drawArms(b, p, spec);
     drawHead(b, p, spec);
     drawHair(b, p, spec, a.hairStyle);
+    drawTurnDetails(b, p, spec);
   } else {
     drawLegs(b, p, spec);
     if (spec.view === "front" && a.hairStyle === "long") {
@@ -687,6 +737,7 @@ function renderFigure(a: Appearance, pose: Pose, dir: Dir, frame: number): HTMLC
     drawTorso(b, p, spec);
     drawHead(b, p, spec);
     drawHair(b, p, spec, a.hairStyle);
+    drawTurnDetails(b, p, spec);
     drawArms(b, p, spec);
   }
   if (a.headphones) drawHeadphones(b, p, spec);
@@ -703,13 +754,13 @@ function renderFigure(a: Appearance, pose: Pose, dir: Dir, frame: number): HTMLC
 export class SpriteFactory {
   private cache = new Map<string, HTMLCanvasElement>();
 
-  frame(id: string, a: Appearance, pose: Pose, dir: Dir, frame: number): HTMLCanvasElement {
+  frame(id: string, a: Appearance, pose: Pose, dir: Dir, frame: number, diag: Diag = "none"): HTMLCanvasElement {
     const n = POSE_FRAMES[pose];
     const f = ((frame % n) + n) % n;
-    const key = `${id}|${pose}|${dir}|${f}`;
+    const key = `${id}|${pose}|${dir}|${f}|${diag}`;
     let c = this.cache.get(key);
     if (!c) {
-      c = renderFigure(a, pose, dir, f);
+      c = renderFigure(a, pose, dir, f, diag);
       this.cache.set(key, c);
     }
     return c;
@@ -718,7 +769,7 @@ export class SpriteFactory {
 
 /** Head-and-shoulders portrait as a data URL for the dashboard UI. */
 export function renderPortrait(a: Appearance, scale = 3): string {
-  const src = renderFigure(a, "idle", "down", 0);
+  const src = renderFigure(a, "idle", "down", 0, "none");
   const crop = { x: 2, y: 0, w: 24, h: 31 };
   const canvas = document.createElement("canvas");
   canvas.width = crop.w * scale;

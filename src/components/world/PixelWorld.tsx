@@ -65,11 +65,11 @@ export function PixelWorld() {
   }, [settings]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0d0b12]">
-      <canvas ref={canvasRef} className="block h-full w-full outline-none" tabIndex={0} aria-label="Lala Technologies office. Drag to pan, scroll to zoom, click colleagues and objects to interact." />
+    <div className="relative h-full w-full overflow-hidden bg-[#e6e0f4]">
+      <canvas ref={canvasRef} className="block h-full w-full outline-none" tabIndex={0} aria-label="Founder HQ office. Walk with WASD, drag to pan, scroll to zoom, click bots and objects to interact." />
       {!ready ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink-950/80">
-          <div className="text-sm font-medium text-ink-200">Opening Lala Technologies…</div>
+          <div className="text-sm font-medium text-ink-200">Opening Founder HQ…</div>
           <div className="h-1.5 w-56 overflow-hidden rounded-full bg-ink-700">
             <div className="h-full bg-brand-500 transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>

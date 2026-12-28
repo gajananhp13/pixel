@@ -9,7 +9,7 @@ import type {
  * Central event bus. Sources publish normalized events; the store (feed,
  * notifications, stats) and the AnimationManager subscribe.
  *
- * - De-duplicates by event id (Phase 2 webhook redeliveries reuse ids).
+ * - De-duplicates by event id.
  * - Keeps an ordered history used by the feed and by Replay.
  */
 export class EventManager {

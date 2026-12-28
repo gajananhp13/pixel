@@ -1,108 +1,83 @@
-# Implementation Status
+# Implementation Status — Solo Founder Simulator
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-27 · branch `founder`_
 
-## Phase 1 — Frontend MVP: implemented
+> Everyone wants to be a founder. Until they have to do everything themselves.
 
-Everything runs in the browser on **mock data**, labelled "Mock" in the UI.
-There is no backend, database, authentication or real API call.
+A single-player, browser-only game. You are the founder, and the office is full of bots.
+There is no backend, database, auth, payments or real integration. Everything is fictional and stored in this browser.
 
-### Layout
-- [x] Top bar: logo, repository selector (all or one mock repo), "Mock data" badge, simulation status, Assistant toggle, activity-panel toggle, notifications menu (unread count, mark all read, clear, click to locate), settings, profile menu (GitHub connect shown as Phase 2, disabled)
-- [x] Left sidebar: My World, Repositories, Activity, Team, Replay, Settings, plus a mock event source card. Collapsible, icon-only below 1280 px, bottom tab bar on phones
-- [x] Main pixel world, right activity panel, collapsible AI assistant panel (Phase 3 placeholder)
+## Phase 0 — Audit and plan: done
+- Kept: map, rooms, coordinates, paths, furniture, movement, collision, camera, UI layout, asset pipeline, map editor.
+- Decisions: NPCs are bots that will later get an AI brain (scripted now). The player is the only human. Tasks are split into levels. GitHub backend removed. In-game clock kept.
 
-### Pixel world
-- [x] Top-down office with 5 rooms (Code Review Room, Dev Floor, Meeting Room, Lounge, Server Room), 12 workstations, furniture, plants, windows and doors
-- [x] Main branch board (live branch lanes, commits and merges), GitHub activity board, issue board (sticky notes per repo), pipeline screen, review screen, server racks with status LEDs and an alarm beacon, wall clock, AI terminal
-- [x] 10 original procedural characters with states: idle, walking, working (typing), discussing, celebrating, investigating, alert, thinking, approving and presenting
-- [x] Ambient office life (coffee, chats, pairing, breaks)
-- [x] Camera: drag, WASD/arrows, wheel or pinch zoom, double-click zoom, `+` `-` `0` Esc, HUD zoom/fit/center buttons, follow a character
+## Phase 1 — Game-only foundation: done
+- [x] Removed `src/server`, `src/app/api`, the live GitHub event source, webhook script, GitHub docs and `.env.example`.
+- [x] Workspace is mock-only. Settings live in localStorage (`solo-founder.settings.v1`).
+- [x] Rebrand: product, sign, rooms and POI names, nav (Office, Startup, Journal, Bots, Settings).
+- [x] Saved map edits keep working (`lala-office-map-v1` key unchanged on purpose).
 
-### Events (all 9, each with its own animation via the mapping layer)
-- [x] Commit pushed: walk to the branch board, commit added to its lane, message bubble
-- [x] PR opened: walk to the code review room, PR on the review screen
-- [x] PR approved: reviewer approves at the review screen
-- [x] PR merged: lane merges into main, confetti, teammates celebrate
-- [x] Merge conflict: red alert banner, alert emotes, review screen turns red, investigation
-- [x] Issue created / closed: sticky note added to / removed from the issue board
-- [x] CI success: server room turns green
-- [x] CI failure: server room error animation (red racks, beacon, smoke, "BUILD FAILED"), error on the actor's monitor, DevOps responder walks to the console
+## Phase 2 — Founder state and economy: done
+- [x] State: cash, energy, quality, reputation, users, customers, waitlist, revenue; MVP progress; flags; counters; seeded RNG.
+- [x] INR everywhere via `formatINR` / `formatINRShort` in `src/game/data/startup.ts`.
+- [x] Starting state: ₹50,000, 0 users/customers/investors, energy 100.
+- [x] Monthly burn = desk ₹6,000 + rent & food ₹9,000 + tools ₹3,000 + hosting (once live) + contractors − cost cuts.
+- [x] MRR = customers × price. Runway = cash ÷ ((burn − MRR) ÷ 30), shown as "Profitable" when MRR ≥ burn.
+- [x] Costs are checked before effects. Cash and other stats never go below 0, and customers never exceed users.
+- [x] Quality and reputation gains diminish as they rise. Some actions are once per day or have a daily cap.
 
-### Interaction and panels
-- [x] Clickable characters: profile popup with live status, repos, recent activity, Follow, Push mock commit, Zoom
-- [x] Clickable rooms and objects: location card with context (latest commits, open PRs, issues, CI per repo, who is in the room) and relevant trigger buttons
-- [x] Activity feed: commits, contributors, PRs, issues, deploy status, timestamps, category filter. Clicking an item highlights the location and the character
-- [x] Repository panel: commits (24 h), open PRs, issues, CI/deploy status, last commit, branches
-- [x] Toast notifications with "Show in office", plus the notification center
-- [x] Simulation play/pause, speed 0.5–4x, "Trigger event" menu for all 9 types, actor picker
-- [x] Replay: choose a range and event types, replay through the same animations with pause/speed/exit. Replayed events are not added to the feed again
-- [x] Pages: Repositories, Activity (search, repo, contributor, category, grouped by hour), Team (profile cards), Replay, Settings (name tags, room labels, office life, reduce motion, character speed, simulator interval, toasts, reset office)
-- [x] Assistant panel: rule-based last-hour digest, clearly labelled as not AI; chat input disabled until Phase 3
+## Phase 3 — Bots, levels, challenges, day loop: done
+- [x] 11 bots (`src/game/data/bots.ts`) on the original desks: Guru (mentor), Varma VC, Priya (customer), Kodi (dev), Hype (marketing), Chotu (chai), Munim (finance), Bugsy (QA), Uptime (ops), Pixel (design), Reva (front desk).
+- [x] AI seam: `src/game/brain.ts` (`BotBrain`, `registerBrain`, `botLine`). Scripted today.
+- [x] 7 levels (`src/game/data/levels.ts`): Find a problem → Build MVP → Launch → Early traction → First revenue → Grow → Sustainable. Progression is based on state, not the day number.
+- [x] 32 interactive objects and bots with costed actions (`src/game/data/interactions.ts`); outcome formulas in `src/game/formulas.ts`.
+- [x] 25 data-driven challenges (`src/game/data/challenges.ts`) across product, customers, finance, marketing, investors and founder life. Each has a free option, cooldowns and once-per-game guards. At most one random challenge per day.
+- [x] Clock 9:00 AM–11:30 PM. Overnight: burn out, revenue in, organic growth, churn, conversions, quality wear and energy recovery (rest helps, late nights hurt).
+- [x] Endings: bankrupt (cash ≤ 0), burnout (3 nights under 10 energy), or the end of the 30-day campaign.
 
-### Verification (done in the in-app browser against `npm run dev`)
-- `npm run typecheck` and `npm run build` pass with no errors.
-- **Acceptance test passed**:
-  1. Opened the app and moved and zoomed the camera.
-  2. Clicked a character; the profile popup opened.
-  3. Triggered "Commit pushed" as a chosen developer.
-  4. The developer walked to the main branch board, presented, the commit appeared on the board and the activity board, a speech bubble showed the message, and the developer returned to the desk and resumed typing.
-  5. The commit appeared at the top of the Live activity feed and as a toast. Clicking the feed item focused and highlighted the board.
-- Also verified: merge (confetti, 3 developers cheering), merge conflict (red banner and alerts), CI failure (server-room error, DevOps responder), room cards, all 6 pages, and replay start, progress and exit. No console errors.
+## Phase 4 — Report and Founder Wrapped: done
+- [x] `src/game/report.ts`: outcome (Profitable Solo Founder, Runway Speedrunner, The Almost Founder, Serial Pivotter, The Feature Factory, Marketing Machine, Customer Whisperer, Bootstrapped Survivor) and founder type, all from real counters and stats.
+- [x] Founder Wrapped card, copyable share text, New campaign.
 
-### Known limitations
-- Mock mode: history lives in memory and resets on reload (settings are kept in localStorage since Phase 2).
-- Per-character scripts run in order, so a developer who is already acting out an event finishes it first. Random actor picks prefer free developers to keep this rare.
-- Very small screens work (bottom navigation, overlay panels), but the office is best on a laptop or desktop.
-- The reference asset folder has no usable single-character sprites, so characters are generated procedurally.
+## Phase 5 — Founder decisions and a 10-person team: done
+- **Team:** 10 department heads (`src/game/data/bots.ts`, `EMPLOYEES`): Kodi, Pixel, Hype, Bugsy, Uptime, Munim, Priya, Arjun (new), Meera (new) and Reva. Each has a department, salary and work lines. The VC and chai bots are now off-site event voices only. Guru stays as an unpaid mentor.
+- **Economy:** ₹10 lakh seed round (10% equity sold). Payroll is the first burn line. New bounded `morale` stat (starts at 70).
+- **Overnight:**
+  - answering nothing all day costs morale;
+  - morale under 30 erodes quality and can make an unhappy person (personal mood under 20) resign;
+  - morale of 75 or more gives a small quality bonus.
+- **Decisions** (`src/game/data/decisions.ts`, 61 of them, at least 6 per person, each with a free answer):
+  - Rules: `nextDecisionFor`, `openDecision`, `answerDecision`. At most 2 asks per person per day, with a 45-minute cooldown. "Not now" defers to tomorrow (morale −2).
+  - The levels can be cleared through decisions alone.
+- **Auto-popup** (`runtime.ts` `startDecisionWatcher`, every 200 ms): walking within ~2 tiles of someone with a "!" opens the dialog:
+  - they face you and say an opener, and `DecisionPrompt` opens;
+  - a result card follows;
+  - it doesn't re-trigger until you walk away.
+- **Animation:**
+  - diagonal three-quarter sprites (`Character.diag`, `SpriteFactory` `turn`);
+  - a `run` pose; hold Shift to run at 210 px/s (walking is 120), with dust puffs and 1 energy per ~8 s of running;
+  - bots jog on urgent (non-ambient) walks.
+- **UI:**
+  - stats panel: morale meter, payroll, decisions waiting, Team list (click to find someone);
+  - Team page: salary, mood, decisions answered;
+  - onboarding copy; "Office life" is on by default;
+  - the report adds decisions made, team morale and who quit.
+- Save key: `solo-founder-save-v3`.
+- E-key task menus on employees still work as quick extra tasks. Decisions are the main loop.
 
-## Phase 2 — Backend and GitHub integration: implemented
+## UI
+- [x] Onboarding (name, startup name, idea), challenge dialog with costs and disabled unaffordable choices, day report, Founder Wrapped.
+- [x] Right panel: founder dashboard (cash, runway, burn, revenue, users, customers, energy, quality, reputation, level tasks, today's log).
+- [x] Startup page (levels, money breakdown, product facts, day-by-day table); Journal (game log, filters, key decisions); Bots page; Guru Bot advice panel (rules over game state).
+- [x] Founder inbox (bell) from game log wins, warnings and setbacks; office boards painted from game state.
+- [x] Bot buzz (old DevEvent simulator) is off by default and cosmetic: it never changes game state.
 
-Stack chosen on 2026-12-22: **GitHub App**, **SQLite through Node's built-in `node:sqlite`** (no extra dependency), **one long-running Node server** with **Server-Sent Events** for live updates. Setup guide: [docs/GITHUB_SETUP.md](docs/GITHUB_SETUP.md).
+## Verification
+- `npx tsc --noEmit` and `npm run build` pass.
+- Headless sims (random play and a sensible strategy, 320 campaigns each) found no negative stats, no customers > users and no stuck dialogs. A sensible player can reach "Profitable Solo Founder"; overspending ends in bankruptcy.
+- Browser play-test: onboarding, WASD walk, E interact, front desk action, end day, day report, Founder Wrapped, restart, Startup, Journal and Bots pages. No console errors.
 
-### Backend (`src/server`, `src/app/api`)
-- [x] Database: users, sessions, installations, repositories, user ↔ repository access, contributors, desk assignments, pull requests, issues, events, webhook deliveries, settings. WAL mode; events older than 30 days and expired sessions are pruned
-- [x] GitHub sign-in through the App's user authorization (OAuth web flow). The `state` cookie guards against CSRF. User tokens are stored with AES-256-GCM encryption and refreshed when they expire. Session cookies are random and httpOnly, and only their SHA-256 hash is stored
-- [x] Repository access: each user sees only repositories where the App is installed *and* that GitHub says the user can access (`/user/installations`). Refreshed on sign-in, then every 10 minutes
-- [x] Webhook receiver `POST /api/github/webhook`:
-  - checks `X-Hub-Signature-256` (HMAC-SHA256, constant-time comparison) and a 10 MB size limit
-  - de-duplicates by `X-GitHub-Delivery` in the same transaction as the changes, so a failed delivery can be redelivered and a successful one is never applied twice
-  - maps payloads to `DevEvent`s on the server (`mapWebhook.ts`, pure). Covered events: push, pull_request (opened, reopened, closed or merged, synchronize), pull_request_review (approved), issues (opened, reopened, closed), workflow_run (completed), installation, installation_repositories and repository
-- [x] Deterministic event ids (repo + object + transition), so webhooks and history backfill never duplicate each other
-- [x] Merge conflicts: GitHub computes mergeability asynchronously, so after a PR is opened or updated, or the default branch moves, the server re-checks open PRs (coalesced per repository, with retries while GitHub is computing) and emits `merge_conflict` when a PR becomes `dirty`
-- [x] Repository sync: branches, open PRs and issues, plus 7 days of history (commits, opened and merged PRs, opened and closed issues, workflow runs). Runs when a repository is added, when it is older than 6 hours, and on "Sync now". A background queue runs one job at a time
-- [x] GitHub rate limits are respected: the server tracks the remaining budget per token, honors `Retry-After` and reset times, and skips optional detail calls when the budget is low
-- [x] Live stream `GET /api/stream` (SSE): filtered to the user's repositories, with a heartbeat. The event's database sequence is the SSE id, so a reconnect resumes with `Last-Event-ID`. Events missed for less than 2 minutes still animate; older ones go to the feed only. At most 6 streams per user
-- [x] API: `/api/workspace`, `/api/events` (history), `/api/settings` (GET/PUT, allowed keys only, values clamped), `/api/repos/sync`, `/api/auth/login|callback|logout`, `/api/health` (names of missing settings, never their values)
-- [x] Rate limits on every user-facing route. Requests that change state require a same-origin `Origin` header
-
-### Frontend
-- [x] The workspace registry (`src/data/workspace.ts`) replaces the hard-coded mock data in every component. Mock mode (signed out, or no App configured) behaves exactly as in Phase 1
-- [x] `LiveEventSource` (SSE) registered with the existing EventManager. The animation mapping and the renderer are unchanged
-- [x] Contributors become characters: the most active humans of the last 30 days get a desk (12 workstations). Desks stay stable between visits, and appearance is derived from the login. Bots and people without a desk still appear in the feed, and the world effects still play without a walking character
-- [x] "Seat new teammates" rebuilds the office when the most active people change; the team is never swapped mid-animation
-- [x] Top bar: GitHub or Mock badge, live connection state, sign in / sign out, sync now, add repositories. Settings has a GitHub panel. Settings are saved per user (GitHub mode) or in localStorage (mock mode)
-- [x] Loading, error (with retry), empty ("install the App on a repository"), expired-authorization and sign-in-error states
-- [x] In GitHub mode the toolbar shows live status and Replay. Simulation and "trigger event" controls exist only in mock mode, so real data is never faked
-
-### Verification (2026-12-22, in-app browser against `npm run dev`)
-- `npm run typecheck` and `npm run build` pass with no errors or warnings.
-- Mock mode unchanged: the office builds, the simulation runs, and there are no console errors.
-- With `DEV_LOGIN=1` and `scripts/send-test-webhook.mjs`:
-  - the signed sequence (installation, push, PR opened, approved, merged, issue opened, CI failed and passed, issue closed) was stored and streamed live
-  - the toasts, feed, repository panel counters and "Seat new teammates" all updated
-  - after seating, 4 contributors had desks, and a CI failure showed the red server room, "BUILD FAILED" and a responder walking over
-  - a bad signature got 401, a redelivered delivery id was reported as a duplicate, and cross-site PUT/POST got 403
-  - the settings API dropped unknown keys and clamped out-of-range values
-  - after a reload, history, team and CI state came back from the database; after sign-out, the workspace returned to mock
-- **Not verified (needs a real GitHub App):** the OAuth sign-in round trip, installation-token calls, history sync and merge-conflict checks against the GitHub API. These paths compile and follow GitHub's documented API, but they have not run against GitHub yet.
-
-### Known limitations
-- One Node process: live fan-out and rate-limit counters are in memory. Several instances need Redis or Postgres `LISTEN`/`NOTIFY`.
-- History backfill covers 7 days and the default branch's commits only; pushes to other branches appear from webhooks onward.
-- GitHub has no roles, so roles (lead maintainer, reviewer, issue triage, developer) are inferred from activity. The CI responder is a DevOps-titled person if there is one, else the lead maintainer, else a colleague.
-- Commits whose author email isn't linked to a GitHub account show the git author name (id prefixed with `~`).
-
-## Phase 3 — AI assistant: not started
-- [ ] Repository-aware assistant in the existing Assistant panel and AI terminal
-- [ ] Explain failed deploys, conflicts and PRs; summaries and review suggestions
+## Known issues / next
+- Balance is first-pass: quality and reputation can still reach high values with steady effort.
+- Replay view is still in the code but not in the nav.
+- Bots use scripted lines; plug an AI brain in through `registerBrain`.

@@ -13,6 +13,7 @@ export type Dir = "down" | "up" | "left" | "right";
 export type Pose =
   | "idle"
   | "walk"
+  | "run"
   | "sit"
   | "type"
   | "talk"

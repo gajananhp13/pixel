@@ -30,7 +30,7 @@ export function FeedFilterTabs({ value, onChange, counts }: { value: FeedFilter;
           role="tab"
           aria-selected={value === f.id}
           onClick={() => onChange(f.id)}
-          className={cx("flex-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition", value === f.id ? "bg-ink-600 text-white" : "text-ink-400 hover:text-ink-200")}
+          className={cx("flex-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition", value === f.id ? "bg-ink-600 text-ink-100" : "text-ink-400 hover:text-ink-200")}
         >
           {f.label}
           {counts?.[f.id] !== undefined ? <span className="ml-1 text-[10px] text-ink-400">{counts[f.id]}</span> : null}
@@ -73,8 +73,8 @@ export function ActivityItem({ e, now, flash, detailed }: { e: DevEvent; now: nu
               {e.branch}
             </span>
           ) : null}
-          {status === "failure" || status === "conflict" ? <span className="rounded bg-red-400/10 px-1.5 py-px font-semibold text-red-300">{status}</span> : null}
-          {status === "success" || status === "merged" || status === "approved" ? <span className="rounded bg-emerald-400/10 px-1.5 py-px font-semibold text-emerald-300">{status}</span> : null}
+          {status === "failure" || status === "conflict" ? <span className="rounded bg-red-400/10 px-1.5 py-px font-semibold text-red-600">{status}</span> : null}
+          {status === "success" || status === "merged" || status === "approved" ? <span className="rounded bg-emerald-400/10 px-1.5 py-px font-semibold text-emerald-600">{status}</span> : null}
         </span>
       </span>
     </button>

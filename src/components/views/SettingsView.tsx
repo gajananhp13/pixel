@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Briefcase, ExternalLink, Gamepad2, LogOut, RefreshCw, RotateCcw, Settings, Webhook } from "lucide-react";
-import { useWorkspace } from "@/data/workspace";
-import { signIn, signOut, syncNow } from "@/runtime/actions";
+import { Bell, Briefcase, Gamepad2, RotateCcw, Settings, Webhook } from "lucide-react";
 import { restartGame, syncWorldWithGame } from "@/game/runtime";
 import { useGame } from "@/game/store";
 import { mockEventSource } from "@/events/sources/MockEventSource";
 import { getWorldEngine } from "@/engine/worldRef";
 import { useApp } from "@/store/appStore";
-import { Badge, GithubMark, Panel, Toggle, timeAgo } from "@/components/ui/primitives";
+import { Badge, Panel, Toggle } from "@/components/ui/primitives";
 import { BRAND } from "@/game/copy";
 import { ViewHeader } from "./ViewHeader";
 
@@ -17,21 +15,19 @@ export function SettingsView() {
   const settings = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
   const [resetDone, setResetDone] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const ws = useWorkspace();
-  const player = useGame((g) => g.player);
+  const player = useGame((g) => g.startup);
   const day = useGame((g) => g.day);
   const [confirmRestart, setConfirmRestart] = useState(false);
 
   return (
     <div className="mx-auto max-w-3xl p-4 sm:p-6">
-      <ViewHeader title="Settings" subtitle={ws.mode === "github" ? "Saved to your account." : "Saved in this browser."} icon={<Settings className="h-5 w-5" />} mock={false} />
+      <ViewHeader title="Settings" subtitle="Saved in this browser." icon={<Settings className="h-5 w-5" />} mock={false} />
 
       <div className="space-y-4">
-        <Panel title="Office" icon={<Gamepad2 className="h-4 w-4 text-brand-300" />}>
+        <Panel title="Office" icon={<Gamepad2 className="h-4 w-4 text-brand-600" />}>
           <Toggle checked={settings.showNames} onChange={(v) => setSettings({ showNames: v })} label="Name tags" description="Show names and status above every character." />
           <Toggle checked={settings.showRoomLabels} onChange={(v) => setSettings({ showRoomLabels: v })} label="Room labels" description="Show room names on the floor." />
-          <Toggle checked={settings.ambient} onChange={(v) => setSettings({ ambient: v })} label="Office life" description="Colleagues take chai breaks, gossip and wander around between happenings." />
+          <Toggle checked={settings.ambient} onChange={(v) => setSettings({ ambient: v })} label="Office life" description="Bots take chai breaks and wander around the office." />
           <Toggle checked={settings.reduceMotion} onChange={(v) => setSettings({ reduceMotion: v })} label="Reduce motion" description="No confetti or screen-shake style effects; the camera jumps instead of gliding." />
           <div className="py-2">
             <div className="flex items-center justify-between text-sm font-medium text-ink-100">
@@ -61,15 +57,14 @@ export function SettingsView() {
                 setResetDone(true);
                 setTimeout(() => setResetDone(false), 2000);
               }}
-              className="flex items-center gap-1.5 rounded-lg bg-ink-700 px-3 py-1.5 text-sm text-ink-100 hover:bg-ink-600"
+              className="g-btn g-btn-stone h-9 px-3 text-sm"
             >
               <RotateCcw className="h-4 w-4" /> {resetDone ? "Done" : "Reset"}
             </button>
           </div>
         </Panel>
 
-        {ws.mode === "mock" ? (
-        <Panel title="Office buzz" icon={<Webhook className="h-4 w-4 text-amber-300" />} actions={<Badge tone="mock">Simulated</Badge>}>
+        <Panel title="Office buzz" icon={<Webhook className="h-4 w-4 text-amber-700" />} actions={<Badge tone="mock">Simulated</Badge>}>
           <div className="py-2">
             <div className="flex items-center justify-between text-sm font-medium text-ink-100">
               Average time between office happenings <span className="font-mono text-xs text-ink-400">{(settings.intervalMs / 1000).toFixed(0)}s</span>
@@ -91,16 +86,15 @@ export function SettingsView() {
             <p className="mt-1 text-xs text-ink-400">The speed buttons in the world toolbar multiply this rate.</p>
           </div>
         </Panel>
-        ) : null}
 
-        <Panel title="Notifications" icon={<Bell className="h-4 w-4 text-sky-300" />}>
-          <Toggle checked={settings.toasts} onChange={(v) => setSettings({ toasts: v })} label="Pop-up toasts" description="Show a toast for deliveries, scope clashes, outages and other office drama. The bell keeps every message either way." />
+        <Panel title="Notifications" icon={<Bell className="h-4 w-4 text-sky-600" />}>
+          <Toggle checked={settings.toasts} onChange={(v) => setSettings({ toasts: v })} label="Pop-up toasts" description="Show a toast when the bots' office buzz is running. Your founder inbox keeps game messages either way." />
         </Panel>
 
-        <Panel title="Your career" icon={<Briefcase className="h-4 w-4 text-brand-300" />} actions={player ? <Badge tone="brand">Day {day}</Badge> : <Badge>Not joined</Badge>}>
+        <Panel title="Your campaign" icon={<Briefcase className="h-4 w-4 text-brand-600" />} actions={player ? <Badge tone="brand">Day {day}</Badge> : <Badge>Not started</Badge>}>
           <div className="flex items-center justify-between gap-4 py-1">
             <p className="text-xs text-ink-400">
-              {player ? `${player.name}, ${player.designation} at ${BRAND.company}. Progress is saved in this browser.` : `You haven't joined ${BRAND.company} yet.`}
+              {player ? `${player.founderName}, founder of ${player.name}. Progress is saved in this browser.` : "No campaign yet. Start one from the Office."}
             </p>
             {player ? (
               confirmRestart ? (
@@ -111,71 +105,22 @@ export function SettingsView() {
                       restartGame();
                       setConfirmRestart(false);
                     }}
-                    className="rounded-lg bg-red-500/80 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-500"
+                    className="g-btn g-btn-red h-9 px-3 text-sm"
                   >
-                    Resign
+                    Shut down
                   </button>
-                  <button type="button" onClick={() => setConfirmRestart(false)} className="rounded-lg bg-ink-700 px-3 py-1.5 text-sm text-ink-100 hover:bg-ink-600">
+                  <button type="button" onClick={() => setConfirmRestart(false)} className="g-btn g-btn-stone h-9 px-3 text-sm">
                     Cancel
                   </button>
                 </span>
               ) : (
-                <button type="button" onClick={() => setConfirmRestart(true)} className="flex shrink-0 items-center gap-1.5 rounded-lg bg-ink-700 px-3 py-1.5 text-sm text-ink-100 hover:bg-ink-600">
-                  <RotateCcw className="h-4 w-4" /> Restart game
+                <button type="button" onClick={() => setConfirmRestart(true)} className="g-btn g-btn-red h-9 shrink-0 px-3 text-sm">
+                  <RotateCcw className="h-4 w-4" /> Restart campaign
                 </button>
               )
             ) : null}
           </div>
         </Panel>
-        {ws.mode === "github" ? (
-        <Panel
-          title="GitHub"
-          icon={<GithubMark className="h-4 w-4 text-ink-200" />}
-          actions={ws.mode === "github" ? <Badge tone="success">Connected</Badge> : ws.signInAvailable ? <Badge>Not signed in</Badge> : <Badge tone="warning">Not set up</Badge>}
-        >
-          {ws.mode === "github" ? (
-            <div className="space-y-3 py-1">
-              <div className="text-sm text-ink-200">
-                Signed in as <span className="font-semibold text-white">@{ws.user?.login}</span>. {ws.repos.length} repositor{ws.repos.length === 1 ? "y" : "ies"} ·{" "}
-                {ws.syncing ? "syncing…" : ws.syncedAt ? `last synced ${timeAgo(ws.syncedAt)}` : "not synced yet"}.
-              </div>
-              <p className="text-xs text-ink-400">
-                Live events come from the GitHub App&apos;s webhooks. History (7 days of commits, pull requests, issues and workflow runs) is fetched when a repository is added and every few hours.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void syncNow().then(setSyncMessage)} className="flex items-center gap-1.5 rounded-lg bg-ink-700 px-3 py-1.5 text-sm text-ink-100 hover:bg-ink-600">
-                  <RefreshCw className="h-4 w-4" /> Sync now
-                </button>
-                {ws.installUrl ? (
-                  <a href={ws.installUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-lg bg-ink-700 px-3 py-1.5 text-sm text-ink-100 hover:bg-ink-600">
-                    <ExternalLink className="h-4 w-4" /> Choose repositories
-                  </a>
-                ) : null}
-                <button type="button" onClick={() => void signOut()} className="flex items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-1.5 text-sm text-ink-300 hover:border-ink-500 hover:text-white">
-                  <LogOut className="h-4 w-4" /> Sign out
-                </button>
-              </div>
-              {syncMessage ? <p className="text-xs text-ink-300">{syncMessage}</p> : null}
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-4 py-1">
-              <p className="text-xs text-ink-400">
-                {ws.signInAvailable
-                  ? "Sign in to replace the sample office with your own repositories and contributors, updated live from GitHub webhooks."
-                  : "The server has no GitHub App configured, so sign-in is unavailable. Follow docs/GITHUB_SETUP.md, then restart the server."}
-              </p>
-              <button
-                type="button"
-                onClick={signIn}
-                disabled={!ws.signInAvailable}
-                className="flex shrink-0 items-center gap-1.5 rounded-lg bg-ink-100 px-3 py-1.5 text-sm font-semibold text-ink-950 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <GithubMark className="h-4 w-4" /> Sign in
-              </button>
-            </div>
-          )}
-        </Panel>
-        ) : null}
       </div>
     </div>
   );

@@ -63,21 +63,21 @@ export function MapEditor() {
     const blob = new Blob([exportMap()], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "lala-office-map.json";
+    a.download = "founder-hq-map.json";
     a.click();
     URL.revokeObjectURL(a.href);
   };
 
   const upload = async (file: File) => {
     const ok = importMap(await file.text());
-    setMessage(ok ? "Map imported." : "That file is not a Lala Office map.");
+    setMessage(ok ? "Map imported." : "That file is not a Founder HQ map.");
   };
 
   return (
     <div className="absolute bottom-3 left-3 top-14 z-20 flex w-[300px] flex-col overflow-hidden rounded-xl border border-ink-600 bg-ink-900/95 text-ink-100 shadow-2xl backdrop-blur">
       <div className="flex items-center justify-between border-b border-ink-700 px-3 py-2">
         <div>
-          <div className="text-sm font-semibold text-white">Map editor</div>
+          <div className="text-sm font-semibold text-ink-100">Map editor</div>
           <div className="text-[11px] text-ink-400">Changes save automatically</div>
         </div>
         <div className="flex items-center gap-1">
@@ -102,7 +102,7 @@ export function MapEditor() {
               onClick={() => setTool(t.id)}
               className={cx(
                 "flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-[10.5px] font-medium",
-                tool === t.id ? "border-brand-400 bg-brand-500/25 text-white" : "border-ink-700 bg-ink-800 text-ink-300 hover:bg-ink-700",
+                tool === t.id ? "border-brand-400 bg-brand-500/25 text-ink-100" : "border-ink-700 bg-ink-800 text-ink-300 hover:bg-ink-700",
               )}
             >
               {t.icon}
@@ -117,7 +117,7 @@ export function MapEditor() {
             <div className="flex items-center gap-2">
               <Thumb sprite={selFurniture.sprite} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-semibold capitalize text-white">{pretty(selFurniture.sprite)}</div>
+                <div className="truncate text-xs font-semibold capitalize text-ink-100">{pretty(selFurniture.sprite)}</div>
                 <div className="text-[11px] text-ink-400">
                   {selFurniture.interact?.kind === "poi" ? `Used for: ${POI_BY_ID[selFurniture.interact.id]?.name}` : "Decoration"}
                 </div>
@@ -174,7 +174,7 @@ export function MapEditor() {
                   key={c.id}
                   type="button"
                   onClick={() => setCategory(c.id)}
-                  className={cx("rounded-md px-2 py-0.5 text-[11px] font-medium", category === c.id ? "bg-ink-600 text-white" : "text-ink-400 hover:bg-ink-700")}
+                  className={cx("rounded-md px-2 py-0.5 text-[11px] font-medium", category === c.id ? "bg-ink-600 text-ink-100" : "text-ink-400 hover:bg-ink-700")}
                 >
                   {c.label}
                 </button>
@@ -240,7 +240,7 @@ export function MapEditor() {
               e.target.value = "";
             }}
           />
-          {message ? <p className="mt-1.5 text-[11px] text-amber-200">{message}</p> : null}
+          {message ? <p className="mt-1.5 text-[11px] text-amber-700">{message}</p> : null}
         </Section>
 
         <p className="text-[10.5px] leading-relaxed text-ink-500">
@@ -274,7 +274,7 @@ function ActionBtn({ children, icon, danger, ...rest }: { children: ReactNode; i
       type="button"
       className={cx(
         "flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium disabled:opacity-40",
-        danger ? "bg-rose-500/15 text-rose-200 hover:bg-rose-500/25" : "bg-ink-700 text-ink-100 hover:bg-ink-600",
+        danger ? "bg-rose-500/15 text-rose-700 hover:bg-rose-500/25" : "bg-ink-700 text-ink-100 hover:bg-ink-600",
       )}
       {...rest}
     >
@@ -319,7 +319,7 @@ function RoomNameInput({ id, name }: { id: Parameters<typeof updateRoom>[0]; nam
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && commit()}
-        className="min-w-0 flex-1 rounded-md border border-ink-600 bg-ink-900 px-2 py-1 text-xs text-white outline-none focus:border-brand-400"
+        className="min-w-0 flex-1 rounded-md border border-ink-600 bg-ink-900 px-2 py-1 text-xs text-ink-100 outline-none focus:border-brand-400"
         aria-label="Room name"
       />
       <button type="button" title="Deselect" onClick={() => selectInEditor(null)} className="rounded-md p-1 text-ink-400 hover:bg-ink-700">
