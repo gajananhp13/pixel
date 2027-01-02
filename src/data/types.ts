@@ -6,6 +6,8 @@ export type HairStyle =
   | "bun"
   | "ponytail"
   | "curly"
+  | "curlytop"
+  | "formal"
   | "buzz";
 
 export interface Appearance {
@@ -16,6 +18,12 @@ export interface Appearance {
   pants: string;
   shoes: string;
   glasses?: boolean;
+  /** Clear / light glasses frames instead of dark ones. */
+  clearGlasses?: boolean;
+  /** Jacket over a white shirt. */
+  blazer?: boolean;
+  mustache?: boolean;
+  stubble?: boolean;
   headphones?: string;
 }
 

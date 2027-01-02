@@ -21,6 +21,9 @@ export function buildStaticLayer(assets: Assets): HTMLCanvasElement {
   // void
   ctx.fillStyle = "#15121b";
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  // the south-west corner is open grass: let the outdoor layer show through
+  ctx.clearRect(0, 29 * T, 21 * T, WORLD_H - 29 * T);
+  ctx.clearRect(46 * T, 35 * T, 14 * T, WORLD_H - 35 * T);
 
   // floors
   for (const room of ROOMS) {
@@ -157,10 +160,7 @@ export function buildStaticLayer(assets: Assets): HTMLCanvasElement {
   if (frameDark) ctx.drawImage(frameDark, 38 * T, 15 * T + 14);
 
   drawEntrance(ctx);
-  drawReceptionSign(ctx, 31 * T, 29 * T + 8, 5 * T, 40);
-  drawMenuBoard(ctx, 12 * T, 29 * T + 6, 5 * T, 52);
   if (frameWide) ctx.drawImage(frameWide, 38 * T, 29 * T + 4);
-  if (frameLight) ctx.drawImage(frameLight, 7 * T + 8, 29 * T + 10);
 
   // review room checklist whiteboard (static)
   drawChecklist(ctx, 8 * T + 8, 1 * T + 12, 3 * T, 66);
@@ -195,8 +195,8 @@ function drawChecklist(ctx: CanvasRenderingContext2D, x: number, y: number, w: n
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = "#3b82f6";
   ctx.font = "bold 8px ui-monospace, Consolas, monospace";
-  ctx.fillText("REVIEW", x + 6, y + 11);
-  const items = ["tests pass", "docs", "no secrets", "small diff"];
+  ctx.fillText("ABOUT", x + 6, y + 11);
+  const items = ["FDE at Ethosh", "Pune, India", "B.Tech, final year", "Open to talk"];
   ctx.font = "7px ui-monospace, Consolas, monospace";
   items.forEach((t, i) => {
     const ly = y + 22 + i * 11;
@@ -260,30 +260,6 @@ function drawReceptionSign(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.fillText(BRAND.sign, x + w / 2, y + 19);
   ctx.font = "8px ui-sans-serif, system-ui, sans-serif";
   ctx.fillStyle = "#ffedd5";
-  ctx.fillText("Est. Day 1 · 100% bootstrapped", x + w / 2, y + 32);
+  ctx.fillText(BRAND.signLine, x + w / 2, y + 32);
   ctx.textAlign = "left";
-}
-
-function drawMenuBoard(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  ctx.fillStyle = "#7c5a3a";
-  ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-  ctx.fillStyle = "#1f3b2d";
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = "#fde68a";
-  ctx.font = "bold 8px ui-monospace, Consolas, monospace";
-  ctx.fillText("TODAY'S MENU", x + 6, y + 11);
-  const items = [
-    ["Veg Thali", "Rs 80"],
-    ["Rajma Chawal", "Rs 60"],
-    ["Samosa (2)", "Rs 20"],
-    ["Chinese Bhel", "ask"],
-  ];
-  ctx.font = "7px ui-monospace, Consolas, monospace";
-  items.forEach(([name, price], i) => {
-    const ly = y + 21 + i * 8.5;
-    ctx.fillStyle = "#e5e7eb";
-    ctx.fillText(name, x + 6, ly);
-    ctx.fillStyle = "#fca5a5";
-    ctx.fillText(price, x + w - 30, ly);
-  });
 }

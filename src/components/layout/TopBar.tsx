@@ -1,227 +1,96 @@
 "use client";
 
-import { Bell, BellRing, Clock, Coins, PanelRightClose, PanelRightOpen, RotateCcw, Sparkles, User, Zap } from "lucide-react";
-import { useState } from "react";
+import { BookOpen, Gamepad2, Mail, Moon, Sun } from "lucide-react";
+import { LINKS, PROFILE } from "@/portfolio/content";
+import { enterOffice, navigateTo, openQuickPortfolio } from "@/portfolio/runtime";
+import { usePortfolio } from "@/portfolio/store";
 import { useApp } from "@/store/appStore";
-import { GameButton, IconButton, cx } from "@/components/ui/primitives";
-import { BRAND } from "@/game/copy";
-import { useGame } from "@/game/store";
-import { formatClock, stageOf } from "@/game/rules";
-import { dayPlan } from "@/game/data/levels";
-import { CAMPAIGN_DAYS, IDEA_BY_ID, formatINR } from "@/game/data/startup";
-import { restartGame } from "@/game/runtime";
-import { MenuItem, Popover } from "@/components/ui/Popover";
+import type { PanelId } from "@/portfolio/office";
+import { cx } from "@/components/ui/primitives";
+import { Github, Linkedin, ResumeButton } from "@/components/portfolio/common";
 
-function Logo() {
-  const cells = ["#22d3ee", "#a78bfa", "#22d3ee", "#f8fafc", "#fbbf24", "#f8fafc", "#4ade80", "#16a34a", "#4ade80"];
+const NAV: { id: PanelId; label: string }[] = [
+  { id: "about", label: "About" },
+  { id: "projects", label: "Projects" },
+  { id: "experience", label: "Experience" },
+  { id: "skills", label: "Skills" },
+  { id: "achievements", label: "Achievements" },
+  { id: "contact", label: "Contact" },
+];
+
+function Monogram() {
   return (
-    <div className="grid h-10 w-10 grid-cols-3 gap-[2px] rounded-lg border-2 border-[#2a2350] bg-ink-800 p-[5px] shadow-[inset_0_0_0_1.5px_#d9d0ee,0_3px_0_#2a2350]">
-      {cells.map((c, i) => (
-        <span key={i} className="rounded-[1px]" style={{ background: c, opacity: i === 4 ? 1 : 0.85 }} />
-      ))}
+    <div className="font-game flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-2 border-[#2a2350] bg-[#2a2350] text-xs font-bold text-[#ffc531] shadow-[0_2px_0_#7c3aed]">
+      GP
     </div>
   );
 }
 
-function Resource({ icon, value, label, tone }: { icon: React.ReactNode; value: string; label: string; tone?: "bad" | "warn" }) {
+/** Day / night switch for the world and the interface. */
+function DayNightToggle() {
+  const night = useApp((s) => s.settings.night);
+  const label = night ? "Switch to day mode" : "Switch to night mode";
   return (
-    <div className="g-chip h-9 px-2.5 pr-3 text-sm font-bold" title={label}>
-      {icon}
-      <span className={cx(tone === "bad" ? "text-red-600" : tone === "warn" ? "text-amber-700" : "text-ink-100")}>{value}</span>
-    </div>
+    <button type="button" aria-label={label} title={label} onClick={() => useApp.getState().setSettings({ night: !night })} className="g-btn g-btn-stone h-7 w-7 shrink-0 p-0">
+      {night ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-brand-600" />}
+    </button>
   );
 }
 
-/** HUD resources: cash, energy and the in-game day and clock. */
-function Resources() {
-  const status = useApp((s) => s.workspaceStatus);
-  const phase = useGame((g) => g.phase);
-  const day = useGame((g) => g.day);
-  const minute = useGame((g) => g.minute);
-  const cash = useGame((g) => g.stats.cash);
-  const energy = useGame((g) => g.stats.energy);
-  if (status === "loading" || phase === "onboarding") return null;
-  return (
-    <div className="flex items-center gap-2">
-      <Resource icon={<Coins className="h-4 w-4 text-amber-700" />} value={formatINR(cash)} label="Cash" tone={cash < 10000 ? "bad" : cash < 20000 ? "warn" : undefined} />
-      <Resource icon={<Zap className="h-4 w-4 text-yellow-700" />} value={`${energy}`} label="Founder energy" tone={energy < 20 ? "bad" : energy < 40 ? "warn" : undefined} />
-      <span className="hidden md:inline-flex">
-        <Resource icon={<Clock className="h-4 w-4 text-sky-600" />} value={`Day ${day} · ${phase === "playing" ? formatClock(minute) : "night"}`} label={`Day ${day} of ${CAMPAIGN_DAYS}`} />
-      </span>
-    </div>
-  );
-}
-
-/** Founder inbox: level-ups, warnings and setbacks from the game log. */
-function InboxMenu() {
-  const log = useGame((g) => g.log);
-  const [seen, setSeen] = useState<string | null>(null);
-  const items = log.filter((l) => l.tone !== "info").slice(0, 30);
-  const unread = seen ? items.findIndex((l) => l.id === seen) : items.length;
-  const count = unread < 0 ? items.length : unread;
-  return (
-    <Popover
-      align="right"
-      panelClassName="w-[360px] p-0"
-      trigger={({ toggle, open }) => (
-        <IconButton
-          label={`Founder inbox${count ? ` (${count} new)` : ""}`}
-          onClick={() => {
-            toggle();
-            if (items[0]) setSeen(items[0].id);
-          }}
-          active={open}
-          className="relative"
-        >
-          {count ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
-          {count ? <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-[18px] text-white">{count > 99 ? "99+" : count}</span> : null}
-        </IconButton>
-      )}
-    >
-      {() => (
-        <div>
-          <div className="g-title px-3 pb-1 pt-2.5 text-base">Founder inbox</div>
-          <div className="scroll-slim max-h-[420px] overflow-y-auto p-1.5">
-            {items.length === 0 ? <p className="px-3 py-8 text-center text-sm text-ink-400">Nothing yet. Level-ups, warnings and setbacks land here.</p> : null}
-            {items.map((l) => (
-              <div key={l.id} className="rounded-lg px-2.5 py-2">
-                <span className={cx("block text-[11px] font-semibold", l.tone === "success" ? "text-emerald-600" : l.tone === "warning" ? "text-amber-700" : "text-red-600")}>
-                  Day {l.day} · {formatClock(l.minute)}
-                </span>
-                <span className="block text-sm text-ink-200">{l.text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </Popover>
-  );
-}
-
-function initials(name: string) {
-  return (
-    name
-      .split(/[\s_-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase())
-      .join("") || "?"
-  );
-}
-
-function ProfileMenu() {
-  const startup = useGame((g) => g.startup);
-  const day = useGame((g) => g.day);
-  const cash = useGame((g) => g.stats.cash);
-  const [confirmRestart, setConfirmRestart] = useState(false);
-  const name = startup?.founderName ?? "Founder";
-  const avatar = initials(name);
-  return (
-    <Popover
-      align="right"
-      panelClassName="w-72"
-      trigger={({ toggle, open }) => (
-        <button type="button" onClick={toggle} aria-label="Founder profile" className={cx("g-btn h-10 w-10 p-0 text-sm", open ? "g-btn-gold" : "g-btn-blue")}>
-          {avatar}
-        </button>
-      )}
-    >
-      {(close) => (
-        <div className="p-1">
-          <div className="flex items-center gap-3 px-2 py-2">
-            <span className="g-btn g-btn-blue pointer-events-none h-10 w-10">{avatar}</span>
-            <div className="min-w-0">
-              <div className="font-game truncate text-base font-bold">{name}</div>
-              <div className="truncate text-xs text-ink-400">{startup ? `Founder of ${startup.name}` : "No startup yet"}</div>
-            </div>
-          </div>
-          {startup ? (
-            <div className="mx-2 mb-1 grid grid-cols-2 gap-1.5 text-xs">
-              <div className="rounded-lg bg-ink-800 px-2 py-1.5">
-                <div className="text-[10px] uppercase tracking-wider text-ink-400">Idea</div>
-                <div className="truncate font-semibold text-ink-100">{IDEA_BY_ID[startup.ideaId]?.name}</div>
-              </div>
-              <div className="rounded-lg bg-ink-800 px-2 py-1.5">
-                <div className="text-[10px] uppercase tracking-wider text-ink-400">Day · Cash</div>
-                <div className="font-semibold text-ink-100">
-                  {day}/{CAMPAIGN_DAYS} · {formatINR(cash)}
-                </div>
-              </div>
-            </div>
-          ) : null}
-          <div className="my-1 border-t border-ink-700" />
-          <div className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-xs text-ink-300">
-            <User className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
-            <span>Your campaign is saved in this browser. Everything is fictional: no real money, no real customers.</span>
-          </div>
-          {startup ? (
-            confirmRestart ? (
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5">
-                <span className="flex-1 text-xs text-amber-700">Shut down and start over?</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    restartGame();
-                    setConfirmRestart(false);
-                    close();
-                  }}
-                  className="g-btn g-btn-red h-8 px-2.5 text-xs"
-                >
-                  Restart
-                </button>
-                <button type="button" onClick={() => setConfirmRestart(false)} className="g-btn g-btn-stone h-8 px-2.5 text-xs">
-                  Keep going
-                </button>
-              </div>
-            ) : (
-              <MenuItem onClick={() => setConfirmRestart(true)}>
-                <RotateCcw className="h-4 w-4" /> New campaign
-              </MenuItem>
-            )
-          ) : null}
-        </div>
-      )}
-    </Popover>
-  );
-}
-
+/** Portfolio header: who this is, section links, socials and the resume. */
 export function TopBar() {
-  const view = useApp((s) => s.view);
-  const assistantOpen = useApp((s) => s.assistantOpen);
-  const setAssistantOpen = useApp((s) => s.setAssistantOpen);
-  const activityPanelOpen = useApp((s) => s.activityPanelOpen);
-  const setActivityPanelOpen = useApp((s) => s.setActivityPanelOpen);
-  const startup = useGame((g) => g.startup);
-  const level = useGame((g) => (g.startup ? stageOf(g) : null));
-  const day = useGame((g) => g.day);
-  const plan = dayPlan(day);
+  const phase = usePortfolio((s) => s.phase);
+  const github = LINKS.find((l) => l.kind === "github");
+  const linkedin = LINKS.find((l) => l.kind === "linkedin");
+  const email = LINKS.find((l) => l.kind === "email");
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b-2 border-[#2a2350] bg-ink-900 px-3 sm:px-4">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Logo />
-        <div className="hidden min-w-0 leading-tight md:block">
-          <div className="g-title truncate text-lg">{startup?.name ?? BRAND.product}</div>
-          <div className="truncate text-[11px] text-ink-400" title={plan.objective}>
-            {startup ? `${level} · ${plan.title.split("·")[1]?.trim() ?? ""}` : BRAND.shortTagline}
-          </div>
+    <header className="z-40 flex h-12 shrink-0 items-center gap-2 border-b-2 border-[#2a2350] bg-ink-900 px-3 sm:px-5">
+      <button type="button" onClick={() => usePortfolio.setState({ phase: "welcome", panel: null })} className="flex min-w-0 items-center gap-2 text-left" title="Home">
+        <Monogram />
+        <div className="min-w-0">
+          <div className="font-game truncate text-sm font-bold leading-none text-ink-100">{PROFILE.name}</div>
+          <div className="truncate text-[10px] text-ink-400">{PROFILE.role}</div>
         </div>
-      </div>
+      </button>
 
-      <div className="ml-auto flex items-center gap-2">
-        <Resources />
-        <div className="mx-1 hidden h-8 w-[2px] rounded bg-ink-700 sm:block" />
-        <GameButton tone={assistantOpen ? "gold" : "purple"} onClick={() => setAssistantOpen(!assistantOpen)} className="px-3" aria-label="Guru Bot advice">
-          <Sparkles className="h-4 w-4" />
-          <span className="hidden lg:inline">Guru Bot</span>
-        </GameButton>
-        {view === "world" ? (
-          <IconButton label={activityPanelOpen ? "Hide stats" : "Show stats"} onClick={() => setActivityPanelOpen(!activityPanelOpen)} active={activityPanelOpen}>
-            {activityPanelOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
-          </IconButton>
-        ) : null}
-        <InboxMenu />
-        <ProfileMenu />
+      <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Sections">
+        {NAV.map((n) => (
+          <button key={n.id} type="button" onClick={() => navigateTo({ id: n.id })} className="font-game rounded-md px-1.5 py-1 text-xs font-semibold xl:px-2 text-ink-200 transition hover:bg-ink-800 hover:text-brand-700">
+            {n.label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="ml-auto flex items-center gap-1.5 lg:ml-2">
+        <div className="hidden items-center gap-1 border-l-2 border-ink-700 pl-2 sm:flex">
+          {github ? (
+            <a href={github.href} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub" className="rounded-md p-1.5 text-ink-200 hover:bg-ink-800 hover:text-ink-100">
+              <Github className="h-4 w-4" />
+            </a>
+          ) : null}
+          {linkedin ? (
+            <a href={linkedin.href} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn" className="rounded-md p-1.5 text-ink-200 hover:bg-ink-800 hover:text-[#0a66c2]">
+              <Linkedin className="h-4 w-4" />
+            </a>
+          ) : null}
+          {email ? (
+            <a href={email.href} aria-label="Email" title="Email" className="rounded-md p-1.5 text-ink-200 hover:bg-ink-800 hover:text-ink-100">
+              <Mail className="h-4 w-4" />
+            </a>
+          ) : null}
+        </div>
+        <DayNightToggle />
+        {phase === "office" ? (
+          <button type="button" onClick={openQuickPortfolio} className={cx("g-btn g-btn-stone h-7 px-2 text-[11px]")} title="Read the portfolio as a page">
+            <BookOpen className="h-3.5 w-3.5" /> <span className="hidden whitespace-nowrap sm:inline lg:hidden xl:inline">Read mode</span>
+          </button>
+        ) : (
+          <button type="button" onClick={enterOffice} className="g-btn g-btn-green h-7 px-2 text-[11px]" title="Explore the pixel office">
+            <Gamepad2 className="h-3.5 w-3.5" /> <span className="hidden whitespace-nowrap sm:inline lg:hidden xl:inline">Explore office</span>
+          </button>
+        )}
+        <ResumeButton size="sm" />
       </div>
     </header>
   );

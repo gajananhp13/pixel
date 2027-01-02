@@ -46,7 +46,7 @@ export const CI_FAILURE_REASONS = [
   "Free-tier database ran out of rows",
   "SSL certificate expired at midnight",
   "Someone deployed on a Friday",
-  "Kodi pushed untested code",
+  "Arya pushed untested code",
   "Hosting card payment declined",
 ];
 

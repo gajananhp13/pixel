@@ -1,3 +1,34 @@
+# Startup HQ — Project Architecture
+
+Startup HQ turns the pixel office into an explorable developer portfolio. The
+map, engine, movement, collision and camera are unchanged; each existing
+object and room now points to portfolio content.
+
+## Portfolio layer (`src/portfolio`)
+
+| File | Role |
+| --- | --- |
+| `content.ts` | All facts: profile, links, skills, projects, architecture diagrams, experience, achievements, server-room topics, roadmap board. Add a project or skill here only. |
+| `office.ts` | What each map object (POI), room and bot means: panel to open, prompt verb, names. |
+| `store.ts` | zustand: phase (welcome / office / quick), open panel, "[E]" prompt, location, explored destinations (localStorage). |
+| `runtime.ts` | Renames rooms/objects, turns world selections into panels, places the visitor, paints office boards, 150 ms proximity watcher, resume check. |
+
+UI lives in `src/components/portfolio`: `WelcomeScreen`, `PortfolioPanel` (in-office
+window), `QuickPortfolio` (no-game fallback), `OfficeHud` (location, progress,
+prompt, touch d-pad) and `sections/*` (shared by panels and the quick portfolio).
+
+Engine changes are minimal: `TileMap.isWall/clearLine` and a line-of-sight check
+in `CharacterManager.nearestInteractable` (no interacting through walls), and the
+visitor turns to face what they use when pressing E.
+
+The resume is served from `public/resume.pdf`; while it is missing, resume
+buttons open the portfolio site instead of a broken link.
+
+The founder game (`src/game`) and the bot-buzz event pipeline stay in the
+codebase but are not started or shown.
+
+---
+
 # Solo Founder Simulator — Project Architecture
 
 A single-player pixel-art game. You are a solo founder in a co-working office
@@ -166,6 +197,7 @@ src/
 - **Movement**: 8-way A* without corner cutting, plus slot reservation at points of interest so people don't stack. Developers stand up via the approach tile of their desk.
 - **Office life**: when no event involves them, developers take coffee and snack breaks, chat in pairs, pair-program and check the activity board, with at most two ambient activities at once. Any event cancels ambient activity.
 - **Input**: drag, WASD/arrow keys, wheel (zooms at the cursor), pinch, double-click to zoom, `+`, `-`, `0` to fit, Esc. Clicking a character opens a profile popup; clicking a board, the AI terminal or another interactive object opens its location card; clicking bare floor opens the room card, or closes the open card.
+- **Day and night**: `settings.night` (saved with the other settings) drives both the world and the interface. `Outdoor.ts` and `Facade.ts` paint one layer per mode and the engine cross-fades them; `Terrace.ts` paints the roof terraces; `lighting.ts` turns day colours into night with a multiplied light map; `InteriorNight.ts` does the same indoors. Interface colours follow `<html data-theme>` in `globals.css`.
 - **Frame timing**: each frame is sub-stepped at 50 ms or less, so movement stays real-time at low frame rates. Gaps longer than 1 s (a background tab) are capped rather than fast-forwarded.
 - Development builds expose the mounted engine as `window.__pixelWorld` for debugging.
 

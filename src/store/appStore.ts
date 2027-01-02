@@ -32,6 +32,8 @@ export interface AppSettings {
   showRoomLabels: boolean;
   ambient: boolean;
   reduceMotion: boolean;
+  /** Night mode: moon, stars and lit windows outside, dark interface. */
+  night: boolean;
   toasts: boolean;
   intervalMs: number;
   animationSpeed: number;
@@ -108,6 +110,7 @@ export const useApp = create<AppState>((set) => ({
     showRoomLabels: true,
     ambient: true,
     reduceMotion: false,
+    night: false,
     toasts: false,
     intervalMs: 7000,
     animationSpeed: 1,

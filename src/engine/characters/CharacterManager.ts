@@ -195,19 +195,32 @@ export class CharacterManager {
 
   /** Nearest point of interest or other character within reach of `id`. */
   nearestInteractable(id: string): { kind: "poi"; id: PoiId } | { kind: "character"; id: string } | null {
+    const me = this.byId.get(id);
+    if (!me) return null;
     let best: { kind: "poi"; id: PoiId } | { kind: "character"; id: string } | null = null;
     let bestD = INTERACT_RANGE;
+    // feet sit a few px above c.y; walls must not stand between you and the target
+    const seen = (x: number, y: number) => this.map.clearLine(me.x, me.y - 6, x, y);
     for (const o of this.characters) {
       if (o.id === id) continue;
       const dd = this.distanceTo(id, { kind: "actor", actorId: o.id });
-      if (dd < bestD) {
+      if (dd < bestD && seen(o.x, o.y - 6)) {
         bestD = dd;
         best = { kind: "character", id: o.id };
       }
     }
     for (const poi of Object.values(POI_BY_ID)) {
-      const dd = this.distanceTo(id, { kind: "poi", id: poi.id });
-      if (dd < bestD - 0.3) {
+      let dd = Infinity;
+      let slot: { x: number; y: number } | null = null;
+      for (const s of poi.slots) {
+        const p = { x: s.tx * T + 16, y: s.ty * T + 22 };
+        const d = Math.hypot(p.x - me.x, p.y - me.y) / T;
+        if (d < dd) {
+          dd = d;
+          slot = p;
+        }
+      }
+      if (slot && dd < bestD - 0.3 && seen(slot.x, slot.y - 6)) {
         bestD = dd;
         best = { kind: "poi", id: poi.id };
       }
@@ -224,7 +237,7 @@ export class CharacterManager {
       [x - hw, y + 3],
       [x + hw, y + 3],
     ];
-    return pts.every(([px, py]) => this.map.isWalkable(Math.floor(px / T), Math.floor(py / T)));
+    return pts.every(([px, py]) => this.map.isWalkableWorld(Math.floor(px / T), Math.floor(py / T), (px / T) % 1 < 0 ? 1 + ((px / T) % 1) : (px / T) % 1, (py / T) % 1 < 0 ? 1 + ((py / T) % 1) : (py / T) % 1));
   }
 
   private standUp(c: Character) {
@@ -576,7 +589,7 @@ export class CharacterManager {
     } else if (roll < 0.62) {
       const partner = this.characters.find((o) => o !== c && !o.dev.isPlayer && o.isSeated && !o.busy && !o.eventBusy && Math.random() < 0.6);
       if (partner && this.ambientCount() < 2) {
-        const where: PoiId = (["huddle", "lounge", "cafeTables"] as const)[Math.floor(Math.random() * 3)];
+        const where: PoiId = (["huddle", "lounge"] as const)[Math.floor(Math.random() * 2)];
         const line = () => CHAT_LINES[Math.floor(Math.random() * CHAT_LINES.length)];
         const pname = partner.dev.name.split(" ")[0];
         const cname = c.dev.name.split(" ")[0];

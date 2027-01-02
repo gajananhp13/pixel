@@ -15,20 +15,25 @@ export class Camera {
   resize(w: number, h: number) {
     this.viewW = Math.max(1, w);
     this.viewH = Math.max(1, h);
-    this.minZoom = Math.min(this.fitZoom() * 0.85, 1);
+    // never zoom out past the painted neighbourhood (no blank edges)
+    this.minZoom = Math.min(Math.max(this.viewW / (WORLD_W + 2 * 34 * 32), this.viewH / (WORLD_H + 2 * 18 * 32)), 1);
   }
 
+  /** Overview frames the office plus the mountains and the sun or moon above it. */
+  static readonly SKY = 17 * 32;
+
   fitZoom() {
-    return Math.min(this.viewW / WORLD_W, this.viewH / WORLD_H);
+    return Math.min(this.viewW / WORLD_W, this.viewH / (WORLD_H + Camera.SKY));
   }
 
   fit(animate = true) {
-    const z = this.fitZoom() * 0.98;
+    const z = Math.max(this.fitZoom() * 0.98, this.minZoom);
     this.followId = null;
-    if (animate) this.target = { x: WORLD_W / 2, y: WORLD_H / 2, zoom: z };
+    const cy = (WORLD_H - Camera.SKY) / 2;
+    if (animate) this.target = { x: WORLD_W / 2, y: cy, zoom: z };
     else {
       this.x = WORLD_W / 2;
-      this.y = WORLD_H / 2;
+      this.y = cy;
       this.zoom = z;
       this.target = null;
     }
@@ -96,10 +101,14 @@ export class Camera {
   private clamp() {
     const halfW = this.viewW / 2 / this.zoom;
     const halfH = this.viewH / 2 / this.zoom;
-    const margin = 64;
+    // the Pune neighbourhood around the office can be explored too
+    const margin = 34 * 32;
+    const marginY = 18 * 32;
     if (halfW * 2 >= WORLD_W + margin * 2) this.x = WORLD_W / 2;
     else this.x = Math.max(halfW - margin, Math.min(WORLD_W - halfW + margin, this.x));
-    if (halfH * 2 >= WORLD_H + margin * 2) this.y = WORLD_H / 2;
-    else this.y = Math.max(halfH - margin, Math.min(WORLD_H - halfH + margin, this.y));
+    // extra room above the office for the sky, sun and mountains
+    const top = 18 * 32;
+    if (halfH * 2 >= WORLD_H + marginY + top) this.y = WORLD_H / 2 - (top - marginY) / 2;
+    else this.y = Math.max(halfH - top, Math.min(WORLD_H - halfH + marginY, this.y));
   }
 }

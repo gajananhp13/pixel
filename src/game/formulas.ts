@@ -114,7 +114,7 @@ export const FORMULAS: Record<string, (s: GameState, rng: Rng) => FormulaResult>
   },
   social_post: (s, rng) => marketing(s, 150, rng, "Social post"),
   build_in_public: (s, rng) => marketing(s, 80, rng, "Build-in-public update"),
-  campaign: (s, rng) => marketing(s, 1000, rng, "Hype's campaign"),
+  campaign: (s, rng) => marketing(s, 1000, rng, "Aditya's campaign"),
   ads: (s, rng) => marketing(s, 2600, rng, "Ad campaign"),
   influencer: (s, rng) => marketing(s, 4000, rng, "Influencer shout-out"),
   big_campaign: (s, rng) => marketing(s, 6000, rng, "Big campaign"),

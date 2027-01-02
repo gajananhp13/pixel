@@ -45,7 +45,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "priya",
-    name: "Priya",
+    name: "Gargi",
     role: "Product Head",
     personality: "Ex-customer turned product head. Honest, busy and allergic to onboarding flows longer than one screen.",
     helpsWith: "User interviews, roadmap calls, product feedback.",
@@ -62,7 +62,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "kodi",
-    name: "Kodi",
+    name: "Arya",
     role: "Engineering Head",
     personality: "An AI coding agent. Writes code fast. Reviews its own code faster. Bills you in API credits.",
     helpsWith: "Building the MVP and writing tests (costs AI credits).",
@@ -79,7 +79,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "hype",
-    name: "Hype",
+    name: "Aditya",
     role: "Marketing Head",
     personality: "Speaks only in hooks. Thinks every post will go viral. Sometimes right.",
     helpsWith: "Launch posts, social campaigns, growth ideas.",
@@ -110,7 +110,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "munim",
-    name: "Munim",
+    name: "Harsh",
     role: "Finance Head",
     personality: "A spreadsheet with opinions. Counts every rupee twice.",
     helpsWith: "Runway reviews, cutting costs, paperwork.",
@@ -127,7 +127,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "bugsy",
-    name: "Bugsy",
+    name: "Anagha",
     role: "QA Head",
     personality: "Finds bugs in your code and in your life choices.",
     helpsWith: "Bug hunts and fixing critical bugs.",
@@ -144,7 +144,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "uptime",
-    name: "Uptime",
+    name: "Sarthak",
     role: "DevOps Head",
     personality: "Watches the servers and the hosting bill. Panics politely.",
     helpsWith: "Setting up hosting, uptime checks, hosting costs.",
@@ -161,7 +161,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "pixel",
-    name: "Pixel",
+    name: "Vishakha",
     role: "Design Head",
     personality: "Makes it pop. Has strong opinions about rounded corners.",
     helpsWith: "UI polish and the landing page.",
@@ -178,7 +178,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "reva",
-    name: "Reva",
+    name: "Bhumika",
     role: "Support & Office Head",
     personality: "Runs reception, the support inbox and the visitor log. Never sleeps, never forgets.",
     helpsWith: "Support tickets, referrals, walk-in visitors.",
@@ -195,7 +195,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "arjun",
-    name: "Arjun",
+    name: "Om",
     role: "Sales Head",
     personality: "Never met a cold call he didn't like. Promises features that don't exist yet.",
     helpsWith: "Deals, pricing pushback, big customers.",
@@ -212,7 +212,7 @@ export const NPC_PROFILES: NpcProfile[] = [
   },
   {
     npcId: "meera",
-    name: "Meera",
+    name: "Chinmayee",
     role: "HR & People Head",
     personality: "Knows who's burning out before they do. Runs on empathy and spreadsheets.",
     helpsWith: "Hiring, morale, policies, team fights.",
@@ -253,8 +253,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "priya",
-    name: "Priya",
-    handle: "priya.product",
+    name: "Gargi",
+    handle: "gargi.product",
     role: "Product Head",
     repoIds: [P.app],
     deskId: "desk-a6",
@@ -263,8 +263,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "kodi",
-    name: "Kodi",
-    handle: "kodi.dev",
+    name: "Arya",
+    handle: "arya.dev",
     role: "Engineering Head",
     repoIds: [P.app, P.site],
     deskId: "desk-a1",
@@ -273,8 +273,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "hype",
-    name: "Hype",
-    handle: "hype.growth",
+    name: "Aditya",
+    handle: "aditya.growth",
     role: "Marketing Head",
     repoIds: [P.growth, P.site],
     deskId: "desk-a2",
@@ -283,8 +283,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "munim",
-    name: "Munim",
-    handle: "munim.finance",
+    name: "Harsh",
+    handle: "harsh.finance",
     role: "Finance Head",
     repoIds: [P.growth],
     deskId: "desk-b5",
@@ -293,8 +293,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "bugsy",
-    name: "Bugsy",
-    handle: "bugsy.qa",
+    name: "Anagha",
+    handle: "anagha.qa",
     role: "QA Head",
     repoIds: [P.app, P.site],
     deskId: "desk-a3",
@@ -303,8 +303,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "uptime",
-    name: "Uptime",
-    handle: "uptime.ops",
+    name: "Sarthak",
+    handle: "sarthak.ops",
     role: "DevOps Head",
     repoIds: [P.ops, P.app],
     deskId: "desk-a4",
@@ -313,8 +313,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "pixel",
-    name: "Pixel",
-    handle: "pixel.design",
+    name: "Vishakha",
+    handle: "vishakha.design",
     role: "Design Head",
     repoIds: [P.site, P.app],
     deskId: "desk-a5",
@@ -323,8 +323,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "reva",
-    name: "Reva",
-    handle: "reva.frontdesk",
+    name: "Bhumika",
+    handle: "bhumika.frontdesk",
     role: "Support & Office Head",
     repoIds: [],
     deskId: "",
@@ -334,8 +334,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "arjun",
-    name: "Arjun",
-    handle: "arjun.sales",
+    name: "Om",
+    handle: "om.sales",
     role: "Sales Head",
     repoIds: [P.growth],
     deskId: "desk-b1",
@@ -344,8 +344,8 @@ export const OFFICE_STAFF: Developer[] = [
   },
   {
     id: "meera",
-    name: "Meera",
-    handle: "meera.people",
+    name: "Chinmayee",
+    handle: "chinmayee.people",
     role: "HR & People Head",
     repoIds: [P.site],
     deskId: "desk-b2",
@@ -365,6 +365,6 @@ export function playerDeveloper(name: string): Developer {
     deskId: PLAYER_DESK,
     isPlayer: true,
     color: "#22d3ee",
-    appearance: { skin: "#c99272", hair: "#231815", hairStyle: "short", shirt: "#22d3ee", pants: "#1e3a8a", shoes: "#111827" },
+    appearance: { skin: "#f1cfb8", hair: "#120d0b", hairStyle: "formal", shirt: "#1f2c4d", pants: "#1c212c", shoes: "#0c0c10", glasses: true, clearGlasses: true, blazer: true, mustache: true, stubble: true },
   };
 }

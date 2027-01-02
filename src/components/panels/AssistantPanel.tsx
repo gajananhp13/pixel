@@ -22,9 +22,9 @@ function adviceFor(g: GameState): Tip[] {
   if (nextTask) tips.push({ tone: "info", text: `Next step: ${nextTask.label}.` });
   if (Number.isFinite(runway) && runway < 20) tips.push({ tone: "warn", text: `Runway is ${formatRunway(runway)}. Cut costs, sell harder, or talk to Varma VC Bot.` });
   if (g.stats.energy < 30) tips.push({ tone: "warn", text: `Energy is ${g.stats.energy}. Take a break or end the day early: tired founders make worse work.` });
-  if (g.flags.includes("launched") && g.stats.quality < 40) tips.push({ tone: "warn", text: `Quality ${g.stats.quality} means users quietly leave overnight. Fix bugs with Bugsy before more marketing.` });
+  if (g.flags.includes("launched") && g.stats.quality < 40) tips.push({ tone: "warn", text: `Quality ${g.stats.quality} means users quietly leave overnight. Fix bugs with Anagha before more marketing.` });
   if (g.flags.includes("launched") && g.stats.users >= 20 && g.stats.customers === 0) tips.push({ tone: "info", text: "Lots of users, nobody paying. Do a sales push or talk to users about what they'd pay for." });
-  if ((g.counters.featuresBuilt ?? 0) > (g.counters.userTalks ?? 0) * 2 + 2) tips.push({ tone: "info", text: "You've built more than you've listened. Talk to Priya, the Customer Bot." });
+  if ((g.counters.featuresBuilt ?? 0) > (g.counters.userTalks ?? 0) * 2 + 2) tips.push({ tone: "info", text: "You've built more than you've listened. Talk to Gargi, the Customer Bot." });
   if (mrrOf(g) > 0 && mrrOf(g) >= burnOf(g)) tips.push({ tone: "good", text: `Revenue ${formatINR(mrrOf(g))}/month covers your burn. You're default alive.` });
   if (!tips.length) tips.push({ tone: "good", text: "Nothing on fire. Keep shipping and keep talking to users." });
   return tips;

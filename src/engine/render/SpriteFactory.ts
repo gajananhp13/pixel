@@ -132,6 +132,9 @@ interface Palette {
   phonesShade: number;
   lensRim: number;
   lens: number;
+  inner: number;
+  stubble: number;
+  blazer: boolean;
 }
 
 function palette(a: Appearance): Palette {
@@ -152,11 +155,14 @@ function palette(a: Appearance): Palette {
     white: u32("#ffffff"),
     mouth: u32(shade(a.skin, -0.45)),
     blush: u32(mix(a.skin, "#ff5d7a", 0.38)),
-    glass: u32("#2a2433"),
+    glass: u32(a.clearGlasses ? "#e6eefb" : "#2a2433"),
     phones: u32(a.headphones ?? "#333333"),
     phonesShade: u32(shade(a.headphones ?? "#333333", -0.3)),
     lensRim: u32("#3a3446"),
     lens: u32("#bfe8ff"),
+    inner: u32("#f4f6fb"),
+    stubble: u32(mix(a.skin, a.hair, 0.38)),
+    blazer: !!a.blazer,
   };
 }
 
@@ -214,18 +220,25 @@ function drawHead(b: Buf, p: Palette, s: Spec) {
 
 function drawHair(b: Buf, p: Palette, s: Spec, style: HairStyle) {
   const oy = s.oy + s.headOy;
-  const vol = style === "buzz" ? 0 : style === "curly" ? 1.6 : 0.9;
+  const curly = style === "curly" || style === "curlytop";
+  const vol = style === "buzz" ? 0 : style === "formal" ? 0.6 : curly ? (style === "curlytop" ? 1.9 : 1.6) : 0.9;
   const top = (x: number, y: number, limit: number) => inHead(x, y, oy, vol) && y <= limit + oy;
 
   if (s.view === "front") {
-    const line = style === "buzz" ? 8 : 10;
+    const line = style === "buzz" ? 8 : style === "formal" ? 9 : 10;
     for (let y = 1 + oy; y <= line + oy; y++) for (let x = 2; x <= 25; x++) if (top(x, y, line)) b.set(x, y, p.hair);
     if (style !== "buzz") {
       // bangs
-      for (let x = 6; x <= 21; x++) if ((x + 1) % 4 !== 0) b.set(x, 11 + oy, p.hair);
-      for (let x = 7; x <= 20; x += 4) b.set(x, 12 + oy, p.hair);
+      if (style === "formal") {
+        // neat side-swept fringe, clean tapered sides
+        for (let x = 6; x <= 21; x++) b.set(x, 10 + oy, p.hair);
+        for (let x = 6; x <= 14; x++) b.set(x, 11 + oy, p.hair);
+      } else {
+        for (let x = 6; x <= 21; x++) if ((x + 1) % 4 !== 0) b.set(x, 11 + oy, p.hair);
+        for (let x = 7; x <= 20; x += 4) b.set(x, 12 + oy, p.hair);
+      }
       // side locks
-      const sideEnd = style === "bob" || style === "curly" ? 19 : style === "long" ? 28 : 14;
+      const sideEnd = style === "formal" ? 12 : style === "bob" || style === "curly" ? 19 : style === "curlytop" ? 13 : style === "long" ? 28 : 14;
       for (let y = 11 + oy; y <= sideEnd + oy; y++) {
         const w = y > 21 + oy ? 3 : 2;
         for (let i = 0; i < w; i++) {
@@ -242,15 +255,21 @@ function drawHair(b: Buf, p: Palette, s: Spec, style: HairStyle) {
       }
     }
     if (style === "bun") b.ellipse(HCX, 1.5 + oy, 3.6, 3, p.hair);
-    if (style === "curly") {
+    if (curly) {
       for (let x = 4; x <= 23; x += 3) b.ellipse(x + 0.5, 2.5 + oy + (x % 2), 2, 2, p.hair);
+      if (style === "curlytop") for (let x = 5; x <= 22; x += 3) b.ellipse(x + 0.5, 0.5 + oy + ((x + 1) % 2), 1.8, 1.8, p.hair);
+    }
+    if (style === "formal") {
+      // side parting and a soft sheen
+      for (let y = 2 + oy; y <= 8 + oy; y++) b.set(16 - Math.floor((y - oy) / 3), y, p.hairShade);
+      for (let x = 17; x <= 21; x++) b.set(x, 4 + oy, p.hairHi);
     }
     // highlight + shade
     for (let x = 8; x <= 12; x++) b.set(x, 4 + oy, p.hairHi);
     b.set(7, 5 + oy, p.hairHi);
     for (let y = 5 + oy; y <= 10 + oy; y++) b.set(22, y, p.hairShade);
   } else if (s.view === "back") {
-    const end = style === "buzz" ? 17 : style === "long" ? 28 : style === "bob" || style === "curly" ? 21 : 19;
+    const end = style === "buzz" ? 17 : style === "long" ? 28 : style === "bob" || style === "curly" ? 21 : style === "curlytop" ? 18 : 19;
     for (let y = 0 + oy; y <= end + oy; y++) {
       for (let x = 2; x <= 25; x++) {
         const inside = inHead(x, y, oy, vol) || (y > 16 + oy && (style === "long" || style === "bob") && x >= 4 && x <= 23);
@@ -260,7 +279,7 @@ function drawHair(b: Buf, p: Palette, s: Spec, style: HairStyle) {
     if (style === "spiky") for (let x = 5; x <= 21; x += 4) { b.set(x + 1, 0 + oy, p.hair); b.set(x, 1 + oy, p.hair); }
     if (style === "bun") b.ellipse(HCX, 1.5 + oy, 3.6, 3, p.hairShade);
     if (style === "ponytail") b.rect(12, 18 + oy, 15, 26 + oy, p.hair);
-    if (style === "curly") for (let x = 4; x <= 23; x += 3) b.ellipse(x + 0.5, 2.5 + oy + (x % 2), 2, 2, p.hair);
+    if (curly) for (let x = 4; x <= 23; x += 3) b.ellipse(x + 0.5, 2.5 + oy + (x % 2), 2, 2, p.hair);
     for (let x = 9; x <= 13; x++) b.set(x, 3 + oy, p.hairHi);
     for (let x = 6; x <= 21; x++) b.set(x, end + oy, p.hairShade);
   } else {
@@ -282,7 +301,7 @@ function drawHair(b: Buf, p: Palette, s: Spec, style: HairStyle) {
     }
     if (style === "bun") b.ellipse(10, 2 + oy, 3.4, 3, p.hair);
     if (style === "spiky") for (let x = 6; x <= 18; x += 4) { b.set(x, 0 + oy, p.hair); b.set(x + 1, 1 + oy, p.hair); }
-    if (style === "curly") for (let x = 4; x <= 20; x += 3) b.ellipse(x + 0.5, 2.5 + oy, 2, 2, p.hair);
+    if (curly) for (let x = 4; x <= 20; x += 3) b.ellipse(x + 0.5, 2.5 + oy, 2, 2, p.hair);
     for (let x = 10; x <= 15; x++) b.set(x, 3 + oy, p.hairHi);
     // ear
     b.set(12, 14 + oy, p.skin);
@@ -333,6 +352,13 @@ function drawTorso(b: Buf, p: Palette, s: Spec) {
     b.set(10, 21 + oy, 0);
     b.set(17, 21 + oy, 0);
     for (let y = 22 + oy; y <= 30 + oy; y++) b.set(10, y, p.shirtShade);
+    if (p.blazer) {
+      b.set(17, 22 + oy, p.inner);
+      b.set(17, 23 + oy, p.inner);
+      b.set(16, 22 + oy, p.inner);
+      b.set(17, 24 + oy, p.shirtHi);
+      for (let y = 25 + oy; y <= 29 + oy; y += 2) b.set(14, y, p.shirtShade);
+    }
     if (s.legs !== "none") b.rect(10, 31 + oy, 17, 32 + oy, p.pants);
     return;
   }
@@ -349,6 +375,27 @@ function drawTorso(b: Buf, p: Palette, s: Spec) {
     b.set(13, 22 + oy, p.shirtHi);
     b.set(14, 22 + oy, p.shirtHi);
     b.set(10, 23 + oy, p.shirtHi);
+    if (p.blazer) {
+      // white shirt in a V between the lapels, with a fine check on the jacket
+      const v: [number, number, number][] = [
+        [21, 11, 16],
+        [22, 11, 16],
+        [23, 12, 15],
+        [24, 12, 15],
+        [25, 13, 14],
+        [26, 13, 14],
+        [27, 13, 14],
+      ];
+      for (const [y, x0, x1] of v) {
+        b.rect(x0, y + oy, x1, y + oy, p.inner);
+        b.set(x0 - 1, y + oy, p.shirtHi);
+        b.set(x1 + 1, y + oy, p.shirtHi);
+      }
+      b.set(13, 24 + oy, p.shirtShade);
+      b.set(14, 24 + oy, p.shirtShade);
+      for (let y = 25 + oy; y <= 29 + oy; y += 2) b.set(13, y + 1, p.shirtShade);
+      for (let y = 22 + oy; y <= 29 + oy; y += 3) for (let x = 9; x <= 18; x += 3) if (x < 11 || x > 16 || y > 27 + oy) b.set(x, y, p.shirtShade);
+    }
   }
   if (s.legs !== "none") b.rect(9, 31 + oy, 18, 32 + oy, p.pants);
 }
@@ -524,6 +571,12 @@ function drawFace(b: Buf, p: Palette, s: Spec, a: Appearance) {
       b.set(21, 18 + oy, p.mouth);
       b.set(21, 19 + oy, p.mouth);
     } else b.set(21, 18 + oy, p.mouth);
+    if (a.stubble) for (let x = 16; x <= 20; x += 2) b.set(x, 20 + oy, p.stubble);
+    if (a.mustache) {
+      b.set(19, 17 + oy, p.hair);
+      b.set(20, 17 + oy, p.hair);
+      b.set(21, 17 + oy, p.hair);
+    }
     if (a.glasses) {
       b.rect(17, 12 + oy, 21, 12 + oy, p.glass);
       b.set(17, 13 + oy, p.glass);
@@ -572,6 +625,16 @@ function drawFace(b: Buf, p: Palette, s: Spec, a: Appearance) {
     b.rect(13 + t, 18 + oy, 14 + t, 19 + oy, p.mouth);
   } else {
     b.rect(13 + t, 18 + oy, 14 + t, 18 + oy, p.mouth);
+  }
+  if (a.stubble) for (let x = 9; x <= 19; x += 2) b.set(x + t, 20 + oy, p.stubble);
+  if (a.stubble) for (let y = 17; y <= 19; y += 2) {
+    b.set(6, y + oy, p.stubble);
+    b.set(21 + t, y + oy, p.stubble);
+  }
+  if (a.mustache) {
+    b.rect(11 + t, 17 + oy, 16 + t, 17 + oy, p.hair);
+    b.set(10 + t, 18 + oy, p.hair);
+    b.set(17 + t, 18 + oy, p.hair);
   }
   if (a.glasses) {
     for (const [x0, x1] of eyes) {

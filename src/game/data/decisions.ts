@@ -23,7 +23,7 @@ function later(text = "They nod and head back to their desk."): Choice {
 const LEVEL_IDS = { 1: "l1_idea", 2: "l2_build", 3: "l3_launch", 4: "l4_traction", 5: "l5_revenue", 6: "l6_growth", 7: "l7_sustainable" } as const;
 
 export const DECISIONS: Decision[] = [
-  // ───────────────────────────── Kodi · Engineering
+  // ───────────────────────────── Arya · Engineering
   {
     id: "k_stack",
     employeeId: "kodi",
@@ -32,7 +32,7 @@ export const DECISIONS: Decision[] = [
     priority: 12,
     requires: { maxDay: 6 },
     choices: [
-      c("boring", "Boring and proven", "Quality +3", { text: "Kodi sighs, then sets up the boring stack. It just works.", effects: { quality: 3 }, relationships: { kodi: -1 }, decision: "Picked a proven tech stack" }),
+      c("boring", "Boring and proven", "Quality +3", { text: "Arya sighs, then sets up the boring stack. It just works.", effects: { quality: 3 }, relationships: { kodi: -1 }, decision: "Picked a proven tech stack" }),
       c("shiny", "The shiny new one", "MVP +10, quality −3, team morale +4", { text: "The team is thrilled. The docs are… sparse.", effects: { quality: -3, morale: 4 }, progress: { mvp: 10 }, relationships: { kodi: 4 }, decision: "Bet on a new framework" }),
       later(),
     ],
@@ -45,7 +45,7 @@ export const DECISIONS: Decision[] = [
     priority: 20,
     requires: { missionActive: LEVEL_IDS[2], progressBelow: { mvp: 100 } },
     choices: [
-      c("lean", "Lean: one core feature", "MVP +35, quality −2", { text: "Kodi deletes half the spec. The plan finally fits on one page.", effects: { quality: -2, morale: 2 }, progress: { mvp: 35 }, relationships: { kodi: 3 }, decision: "Chose a lean MVP" }),
+      c("lean", "Lean: one core feature", "MVP +35, quality −2", { text: "Arya deletes half the spec. The plan finally fits on one page.", effects: { quality: -2, morale: 2 }, progress: { mvp: 35 }, relationships: { kodi: 3 }, decision: "Chose a lean MVP" }),
       c("full", `Full version (${formatINR(60000)} in tools and contractors)`, "MVP +25, quality +5", { text: "More screens, more polish, more invoices.", effects: { quality: 5 }, progress: { mvp: 25 }, count: { featuresBuilt: 2 }, decision: "Went for a full-featured MVP" }, { cash: 60000 }),
       later(),
     ],
@@ -74,21 +74,21 @@ export const DECISIONS: Decision[] = [
     requires: { progressAtLeast: { mvp: 30 } },
     choices: [
       c("buy", `Buy them (${formatINR(25000)})`, "MVP +10, quality +2, morale +3", { text: "The team starts autocompleting entire files.", effects: { quality: 2, morale: 3 }, progress: { mvp: 10 }, relationships: { kodi: 3 } }, { cash: 25000 }),
-      c("no", "No, we type our own code", "Morale −2", { text: "Kodi mutters something about the stone age.", effects: { morale: -2 }, relationships: { kodi: -2 } }),
+      c("no", "No, we type our own code", "Morale −2", { text: "Arya mutters something about the stone age.", effects: { morale: -2 }, relationships: { kodi: -2 } }),
       later(),
     ],
   },
   {
     id: "k_offer",
     employeeId: "kodi",
-    title: "Kodi has another offer",
+    title: "Arya has another offer",
     question: "Honestly? A big company offered me 40% more. I like it here, but…",
     priority: 14,
     requires: { minDay: 7 },
     choices: [
-      c("match", "Give a ₹15,000/month raise", "Payroll +₹15k/month, Kodi stays happy", { text: "Kodi grins and closes the recruiter's tab.", salary: { kodi: 15000 }, relationships: { kodi: 12 }, effects: { morale: 2 }, decision: "Gave Kodi a raise to stay" }),
-      c("small", "A ₹5,000 raise and equity talk", "Payroll +₹5k/month", { text: "Kodi stays. For now.", salary: { kodi: 5000 }, relationships: { kodi: 3 } }),
-      c("no", "We can't afford it right now", "Kodi's mood drops a lot", { text: "Kodi nods slowly. The team noticed.", relationships: { kodi: -15 }, effects: { morale: -4 }, decision: "Refused Kodi's raise" }),
+      c("match", "Give a ₹15,000/month raise", "Payroll +₹15k/month, Arya stays happy", { text: "Arya grins and closes the recruiter's tab.", salary: { kodi: 15000 }, relationships: { kodi: 12 }, effects: { morale: 2 }, decision: "Gave Arya a raise to stay" }),
+      c("small", "A ₹5,000 raise and equity talk", "Payroll +₹5k/month", { text: "Arya stays. For now.", salary: { kodi: 5000 }, relationships: { kodi: 3 } }),
+      c("no", "We can't afford it right now", "Arya's mood drops a lot", { text: "Arya nods slowly. The team noticed.", relationships: { kodi: -15 }, effects: { morale: -4 }, decision: "Refused Arya's raise" }),
       later(),
     ],
   },
@@ -121,7 +121,7 @@ export const DECISIONS: Decision[] = [
     ],
   },
 
-  // ───────────────────────────── Priya · Product
+  // ───────────────────────────── Gargi · Product
   {
     id: "pr_audience",
     employeeId: "priya",
@@ -129,7 +129,7 @@ export const DECISIONS: Decision[] = [
     question: "We can't build for everyone. Who has this problem badly enough to pay?",
     priority: 22,
     requires: { notFlags: ["audience_set"] },
-    choices: [...AUDIENCE_CHOICES, later("Priya pins a blank sticky note on the whiteboard. \"Soon.\"")],
+    choices: [...AUDIENCE_CHOICES, later("Gargi pins a blank sticky note on the whiteboard. \"Soon.\"")],
   },
   {
     id: "pr_interviews",
@@ -169,7 +169,7 @@ export const DECISIONS: Decision[] = [
     requires: { flags: ["launched"], progressBelow: { feedback: 2 } },
     choices: [
       c("deep", "Deep dive together", "Feedback +1, quality up · 5 energy", { text: "You read every comment. Some hurt. All help.", dynamic: "feedback", minutes: 40 }, { energy: 5 }),
-      c("summary", "Send me the summary", "Feedback +1", { text: "Priya's summary is sharp: three fixes, one feature.", progress: { feedback: 1 } }),
+      c("summary", "Send me the summary", "Feedback +1", { text: "Gargi's summary is sharp: three fixes, one feature.", progress: { feedback: 1 } }),
       later(),
     ],
   },
@@ -198,7 +198,7 @@ export const DECISIONS: Decision[] = [
     ],
   },
 
-  // ───────────────────────────── Arjun · Sales
+  // ───────────────────────────── Om · Sales
   {
     id: "a_pricing",
     employeeId: "arjun",
@@ -206,7 +206,7 @@ export const DECISIONS: Decision[] = [
     question: "Customers keep asking the price and I keep saying 'soon'. What's the number?",
     priority: 20,
     requires: { notFlags: ["price_set"], progressAtLeast: { mvp: 30 } },
-    choices: [...PRICE_CHOICES, later("Arjun goes back to saying 'it depends'.")],
+    choices: [...PRICE_CHOICES, later("Om goes back to saying 'it depends'.")],
   },
   {
     id: "a_push",
@@ -218,8 +218,8 @@ export const DECISIONS: Decision[] = [
     cooldownDays: 1,
     requires: { flags: ["launched", "price_set"] },
     choices: [
-      c("big", `Full outreach campaign (${formatINR(25000)})`, "Pitch 10 leads", { text: "Arjun works the phones all day.", dynamic: "team_sales", count: { salesPushes: 1 }, minutes: 30 }, { cash: 25000 }),
-      c("close", "Close one warm lead", "One strong pitch", { text: "Arjun takes the warmest lead out for chai.", dynamic: "close_sale", count: { salesPushes: 1 } }),
+      c("big", `Full outreach campaign (${formatINR(25000)})`, "Pitch 10 leads", { text: "Om works the phones all day.", dynamic: "team_sales", count: { salesPushes: 1 }, minutes: 30 }, { cash: 25000 }),
+      c("close", "Close one warm lead", "One strong pitch", { text: "Om takes the warmest lead out for chai.", dynamic: "close_sale", count: { salesPushes: 1 } }),
       later(),
     ],
   },
@@ -231,7 +231,7 @@ export const DECISIONS: Decision[] = [
     requires: { flags: ["launched", "price_set"], metrics: { users: { min: 10 } } },
     choices: [
       c("yes", "Yes, sign them", "Customers +2", { text: "Two signatures by lunch.", effects: { customers: 2 }, relationships: { arjun: 3 } }),
-      c("no", "No discounts", "Reputation +1, Arjun sulks", { text: "\"Premium brand, got it.\"", effects: { reputation: 1 }, relationships: { arjun: -2 } }),
+      c("no", "No discounts", "Reputation +1, Om sulks", { text: "\"Premium brand, got it.\"", effects: { reputation: 1 }, relationships: { arjun: -2 } }),
       later(),
     ],
   },
@@ -242,8 +242,8 @@ export const DECISIONS: Decision[] = [
     question: "Can I get a commission on deals I close? It keeps me hungry.",
     requires: { minDay: 6 },
     choices: [
-      c("yes", "Yes, ₹10,000/month bonus pool", "Payroll +₹10k/month", { text: "Arjun is already dialling.", salary: { arjun: 10000 }, relationships: { arjun: 10 }, decision: "Gave sales a commission plan" }),
-      c("no", "Not yet", "Arjun's mood drops", { text: "\"Okay boss.\" He doesn't sound okay.", relationships: { arjun: -8 } }),
+      c("yes", "Yes, ₹10,000/month bonus pool", "Payroll +₹10k/month", { text: "Om is already dialling.", salary: { arjun: 10000 }, relationships: { arjun: 10 }, decision: "Gave sales a commission plan" }),
+      c("no", "Not yet", "Om's mood drops", { text: "\"Okay boss.\" He doesn't sound okay.", relationships: { arjun: -8 } }),
       later(),
     ],
   },
@@ -267,12 +267,12 @@ export const DECISIONS: Decision[] = [
     requires: { flags: ["launched"], minDay: 9 },
     choices: [
       c("yes", "Sign the partnership", "New users from their clients", { text: "Contract signed over filter coffee.", dynamic: "partner", decision: "Signed a reseller partnership" }),
-      c("no", "Keep it in-house", "", { text: "Arjun shrugs. \"Their loss.\"" }),
+      c("no", "Keep it in-house", "", { text: "Om shrugs. \"Their loss.\"" }),
       later(),
     ],
   },
 
-  // ───────────────────────────── Hype · Marketing
+  // ───────────────────────────── Aditya · Marketing
   {
     id: "h_prelaunch",
     employeeId: "hype",
@@ -284,7 +284,7 @@ export const DECISIONS: Decision[] = [
     requires: { notFlags: ["launched"], minDay: 2 },
     choices: [
       c("ads", `Paid ads (${formatINR(30000)})`, "Waitlist grows", { text: "Ads go live across three platforms.", dynamic: "ads", count: { campaigns: 1, adSpend: 30000 } }, { cash: 30000 }),
-      c("public", "Build in public (free)", "Small waitlist bump", { text: "Hype posts a behind-the-scenes thread.", dynamic: "build_in_public", count: { campaigns: 1 } }),
+      c("public", "Build in public (free)", "Small waitlist bump", { text: "Aditya posts a behind-the-scenes thread.", dynamic: "build_in_public", count: { campaigns: 1 } }),
       later(),
     ],
   },
@@ -297,7 +297,7 @@ export const DECISIONS: Decision[] = [
     requires: { missionActive: LEVEL_IDS[3], notFlags: ["launch_post_ready"] },
     choices: [
       c("honest", "Honest and clear", "Launch post ready, reputation +2", { text: "Short, honest, one clear call to action.", setFlags: ["launch_post_ready"], effects: { reputation: 2 }, relationships: { hype: 2 } }),
-      c("hook", "Big clickbait hook", "Launch post ready, waitlist +30, reputation −2", { text: "\"You won't BELIEVE…\" Hype is delighted.", setFlags: ["launch_post_ready"], effects: { waitlist: 30, reputation: -2 }, relationships: { hype: 4 } }),
+      c("hook", "Big clickbait hook", "Launch post ready, waitlist +30, reputation −2", { text: "\"You won't BELIEVE…\" Aditya is delighted.", setFlags: ["launch_post_ready"], effects: { waitlist: 30, reputation: -2 }, relationships: { hype: 4 } }),
       later(),
     ],
   },
@@ -311,7 +311,7 @@ export const DECISIONS: Decision[] = [
     choices: [
       c("big", `Big launch with ads (${formatINR(25000)})`, "Launch + extra reach · 10 energy", { text: "Countdown in the office. Everyone cheers.", dynamic: "launch", effects: { morale: 6, users: 20 }, decision: "Launched the product with a big push", minutes: 60, pose: "cheer", emote: "star" }, { cash: 25000, energy: 10 }),
       c("soft", "Soft launch", "Launch quietly · 5 energy", { text: "You flip the switch. A few people notice.", dynamic: "launch", effects: { morale: 3 }, decision: "Soft-launched the product", minutes: 45, pose: "cheer", emote: "star" }, { energy: 5 }),
-      later("Hype deflates a little. \"Tomorrow, then?\""),
+      later("Aditya deflates a little. \"Tomorrow, then?\""),
     ],
   },
   {
@@ -338,7 +338,7 @@ export const DECISIONS: Decision[] = [
     requires: { flags: ["launched"], minDay: 8 },
     choices: [
       c("yes", `Do it (${formatINR(80000)})`, "Massive reach if the product holds up", { text: "The video drops at 7 PM.", dynamic: "influencer", count: { campaigns: 1, adSpend: 80000 }, decision: "Paid for an influencer feature" }, { cash: 80000 }),
-      c("no", "Too risky", "", { text: "Hype sighs dramatically." }),
+      c("no", "Too risky", "", { text: "Aditya sighs dramatically." }),
       later(),
     ],
   },
@@ -350,12 +350,12 @@ export const DECISIONS: Decision[] = [
     requires: { minDay: 10 },
     choices: [
       c("yes", `Book the booth (${formatINR(100000)})`, "Reputation +6, big reach", { text: "Your booth has the best stickers.", dynamic: "big_campaign", effects: { reputation: 6, morale: 3 }, decision: "Exhibited at a startup expo", minutes: 60 }, { cash: 100000 }),
-      c("no", "Skip it", "", { text: "Hype will post about other people's booths instead." }),
+      c("no", "Skip it", "", { text: "Aditya will post about other people's booths instead." }),
       later(),
     ],
   },
 
-  // ───────────────────────────── Pixel · Design
+  // ───────────────────────────── Vishakha · Design
   {
     id: "p_brand",
     employeeId: "pixel",
@@ -376,7 +376,7 @@ export const DECISIONS: Decision[] = [
     priority: 11,
     requires: { notFlags: ["landing_page"] },
     choices: [
-      c("full", `Polished page (${formatINR(15000)})`, "Waitlist +40, reputation +2", { text: "Pixel ships a page with one big friendly button.", effects: { waitlist: 40, reputation: 2 }, setFlags: ["landing_page"] }, { cash: 15000 }),
+      c("full", `Polished page (${formatINR(15000)})`, "Waitlist +40, reputation +2", { text: "Vishakha ships a page with one big friendly button.", effects: { waitlist: 40, reputation: 2 }, setFlags: ["landing_page"] }, { cash: 15000 }),
       c("simple", "Simple one-pager", "Waitlist +15", { text: "Plain but it works.", effects: { waitlist: 15 }, setFlags: ["landing_page"] }),
       later(),
     ],
@@ -389,7 +389,7 @@ export const DECISIONS: Decision[] = [
     requires: { progressAtLeast: { mvp: 40 } },
     choices: [
       c("yes", "Yes, redo it", "Quality +5", { text: "Three screens become one.", effects: { quality: 5 }, relationships: { pixel: 3 } }),
-      c("no", "Not now, ship first", "Morale −1", { text: "Pixel adds it to the 'someday' list.", effects: { morale: -1 } }),
+      c("no", "Not now, ship first", "Morale −1", { text: "Vishakha adds it to the 'someday' list.", effects: { morale: -1 } }),
       later(),
     ],
   },
@@ -401,7 +401,7 @@ export const DECISIONS: Decision[] = [
     requires: { flags: ["launched"] },
     choices: [
       c("yes", `Run it (${formatINR(20000)})`, "Quality +6, feedback +1", { text: "Watching users struggle is humbling.", effects: { quality: 6 }, progress: { feedback: 1 } }, { cash: 20000 }),
-      c("no", "Skip it", "", { text: "Pixel guesses instead." }),
+      c("no", "Skip it", "", { text: "Vishakha guesses instead." }),
       later(),
     ],
   },
@@ -424,13 +424,13 @@ export const DECISIONS: Decision[] = [
     question: "The free design tool keeps crashing. Can we get the paid one?",
     requires: { minDay: 3 },
     choices: [
-      c("yes", `Buy licences (${formatINR(12000)})`, "Morale +3", { text: "Pixel hugs the laptop.", effects: { morale: 3 }, relationships: { pixel: 5 } }, { cash: 12000 }),
-      c("no", "Make do", "Pixel's mood drops", { text: "Pixel saves every 30 seconds now.", relationships: { pixel: -4 } }),
+      c("yes", `Buy licences (${formatINR(12000)})`, "Morale +3", { text: "Vishakha hugs the laptop.", effects: { morale: 3 }, relationships: { pixel: 5 } }, { cash: 12000 }),
+      c("no", "Make do", "Vishakha's mood drops", { text: "Vishakha saves every 30 seconds now.", relationships: { pixel: -4 } }),
       later(),
     ],
   },
 
-  // ───────────────────────────── Bugsy · QA
+  // ───────────────────────────── Anagha · QA
   {
     id: "b_beta",
     employeeId: "bugsy",
@@ -439,7 +439,7 @@ export const DECISIONS: Decision[] = [
     requires: { notFlags: ["launched"], progressAtLeast: { mvp: 40 } },
     choices: [
       c("yes", "Run a closed beta", "Quality +4, interviews +1", { text: "Twenty testers, forty bugs. Perfect.", effects: { quality: 4 }, progress: { interviews: 1 } }),
-      c("no", "Keep it secret", "", { text: "Bugsy tests it alone, again." }),
+      c("no", "Keep it secret", "", { text: "Anagha tests it alone, again." }),
       later(),
     ],
   },
@@ -482,7 +482,7 @@ export const DECISIONS: Decision[] = [
     requires: { flags: ["launched"], notFlags: ["update_shipped"], progressAtLeast: { feedback: 1 } },
     choices: [
       c("ship", "Ship it", "Update shipped, quality +3", { text: "Release notes go out. Users notice the fixes.", setFlags: ["update_shipped"], effects: { quality: 3, reputation: 1 }, count: { updatesShipped: 1 }, decision: "Shipped the first update" }),
-      c("hold", "One more round of tests", "Quality +2", { text: "Bugsy finds two more. Good call.", effects: { quality: 2 } }),
+      c("hold", "One more round of tests", "Quality +2", { text: "Anagha finds two more. Good call.", effects: { quality: 2 } }),
       later(),
     ],
   },
@@ -494,7 +494,7 @@ export const DECISIONS: Decision[] = [
     requires: { minDay: 5 },
     choices: [
       c("yes", `Yes (${formatINR(30000)})`, "Quality +6", { text: "A wall of green checkmarks.", effects: { quality: 6 }, relationships: { bugsy: 5 } }, { cash: 30000 }),
-      c("no", "Manual is fine", "Bugsy's mood drops", { text: "Bugsy clicks on, slowly.", relationships: { bugsy: -4 } }),
+      c("no", "Manual is fine", "Anagha's mood drops", { text: "Anagha clicks on, slowly.", relationships: { bugsy: -4 } }),
       later(),
     ],
   },
@@ -507,13 +507,13 @@ export const DECISIONS: Decision[] = [
     cooldownDays: 6,
     requires: { flags: ["launched"] },
     choices: [
-      c("yes", `Pizza's on me (${formatINR(10000)})`, "Quality +7, morale +3", { text: "Meera wins with 14 bugs.", effects: { quality: 7, morale: 3 }, count: { bugsFixed: 4 }, minutes: 60 }, { cash: 10000 }),
-      c("no", "No time", "", { text: "Bugsy eats the pizza alone. Metaphorically." }),
+      c("yes", `Pizza's on me (${formatINR(10000)})`, "Quality +7, morale +3", { text: "Chinmayee wins with 14 bugs.", effects: { quality: 7, morale: 3 }, count: { bugsFixed: 4 }, minutes: 60 }, { cash: 10000 }),
+      c("no", "No time", "", { text: "Anagha eats the pizza alone. Metaphorically." }),
       later(),
     ],
   },
 
-  // ───────────────────────────── Uptime · DevOps
+  // ───────────────────────────── Sarthak · DevOps
   {
     id: "u_hosting",
     employeeId: "uptime",
@@ -523,7 +523,7 @@ export const DECISIONS: Decision[] = [
     requires: { missionActive: LEVEL_IDS[2], notFlags: ["hosting"] },
     choices: [
       c("cloud", "Big cloud provider", "Hosting set up, costs ×1.5, quality +3", { text: "Servers spin up in one click.", setFlags: ["hosting"], startup: { hostingFactor: 1.5 }, effects: { quality: 3 }, decision: "Hosted on a big cloud provider" }),
-      c("vps", "Cheap self-managed server", "Hosting set up, costs ×0.7, quality −2", { text: "Uptime configures it by hand. It works. Probably.", setFlags: ["hosting"], startup: { hostingFactor: 0.7 }, effects: { quality: -2 }, decision: "Self-hosted on a cheap server" }),
+      c("vps", "Cheap self-managed server", "Hosting set up, costs ×0.7, quality −2", { text: "Sarthak configures it by hand. It works. Probably.", setFlags: ["hosting"], startup: { hostingFactor: 0.7 }, effects: { quality: -2 }, decision: "Self-hosted on a cheap server" }),
       later(),
     ],
   },
@@ -534,8 +534,8 @@ export const DECISIONS: Decision[] = [
     question: "Right now we find out about outages from angry users. Monitoring tools?",
     requires: { flags: ["hosting"] },
     choices: [
-      c("yes", "Yes, ₹8,000/month", "Burn +₹8k/month, quality +4", { text: "Dashboards everywhere. Uptime is calm.", startup: { extraBurnDelta: 8000 }, effects: { quality: 4 }, relationships: { uptime: 4 } }),
-      c("no", "We'll manage", "", { text: "Uptime sets a lot of alarms on their phone." }),
+      c("yes", "Yes, ₹8,000/month", "Burn +₹8k/month, quality +4", { text: "Dashboards everywhere. Sarthak is calm.", startup: { extraBurnDelta: 8000 }, effects: { quality: 4 }, relationships: { uptime: 4 } }),
+      c("no", "We'll manage", "", { text: "Sarthak sets a lot of alarms on their phone." }),
       later(),
     ],
   },
@@ -571,7 +571,7 @@ export const DECISIONS: Decision[] = [
     requires: { minDay: 7, flags: ["hosting"] },
     choices: [
       c("yes", `Do the audit (${formatINR(45000)})`, "Reputation +4, quality +3", { text: "Two holes found and fixed.", effects: { reputation: 4, quality: 3 }, decision: "Paid for a security audit" }, { cash: 45000 }),
-      c("no", "Not yet", "", { text: "Uptime changes all the passwords anyway." }),
+      c("no", "Not yet", "", { text: "Sarthak changes all the passwords anyway." }),
       later(),
     ],
   },
@@ -588,7 +588,7 @@ export const DECISIONS: Decision[] = [
     ],
   },
 
-  // ───────────────────────────── Munim · Finance
+  // ───────────────────────────── Harsh · Finance
   {
     id: "m_budget",
     employeeId: "munim",
@@ -598,7 +598,7 @@ export const DECISIONS: Decision[] = [
     requires: { maxDay: 5 },
     choices: [
       c("frugal", "Frugal", "Burn −₹20k/month, morale −4", { text: "No snacks, no cabs, no fancy tools.", startup: { extraBurnDelta: -20000 }, effects: { morale: -4 }, relationships: { munim: 5 }, setFlags: ["mentor_idea"], decision: "Set a frugal budget" }),
-      c("balanced", "Balanced", "Morale +1", { text: "Sensible. Munim approves, quietly.", effects: { morale: 1 }, setFlags: ["mentor_idea"] }),
+      c("balanced", "Balanced", "Morale +1", { text: "Sensible. Harsh approves, quietly.", effects: { morale: 1 }, setFlags: ["mentor_idea"] }),
       c("generous", "Generous", "Burn +₹30k/month, morale +6", { text: "Good snacks, good chairs, good vibes.", startup: { extraBurnDelta: 30000 }, effects: { morale: 6 }, relationships: { munim: -3 }, setFlags: ["mentor_idea"], decision: "Set a generous budget" }),
     ],
   },
@@ -611,7 +611,7 @@ export const DECISIONS: Decision[] = [
     choices: [
       c("ca", `Hire a CA (${formatINR(15000)})`, "Done right", { text: "Filed. Stamped. Done.", effects: { reputation: 1 } }, { cash: 15000 }),
       c("diy", "I'll do it myself", "15 energy", { text: "Four hours of portal errors later, it's filed.", minutes: 90 }, { energy: 15 }),
-      c("skip", "Skip it this month", "Reputation −3, a fine later", { text: "Munim writes something in red ink.", effects: { reputation: -3 }, setFlags: ["gst_late"] }),
+      c("skip", "Skip it this month", "Reputation −3, a fine later", { text: "Harsh writes something in red ink.", effects: { reputation: -3 }, setFlags: ["gst_late"] }),
     ],
   },
   {
@@ -626,7 +626,7 @@ export const DECISIONS: Decision[] = [
     choices: [
       c("tools", "Cut tools and perks", "Burn −₹15k/month, morale −3", { text: "Goodbye, fancy coffee machine.", startup: { extraBurnDelta: -15000 }, effects: { morale: -3 }, decision: "Cut tools and perks" }),
       c("salaries", "Everyone takes a 10% pay cut", "Burn −₹45k/month, morale −10", { text: "A very quiet all-hands.", startup: { extraBurnDelta: -45000 }, effects: { morale: -10 }, decision: "Cut salaries by 10%" }),
-      c("nothing", "Hold steady, we'll sell more", "", { text: "Munim taps the spreadsheet meaningfully." }),
+      c("nothing", "Hold steady, we'll sell more", "", { text: "Harsh taps the spreadsheet meaningfully." }),
     ],
   },
   {
@@ -637,7 +637,7 @@ export const DECISIONS: Decision[] = [
     requires: { metrics: { cash: { max: 400000 } }, minDay: 8 },
     choices: [
       c("take", "Take the loan", "Cash +₹5L, burn +₹15k/month", { text: "Signatures, stamps, money.", effects: { cash: 500000 }, startup: { extraBurnDelta: 15000 }, decision: "Took a ₹5 lakh loan" }),
-      c("no", "No debt", "", { text: "Munim respects that." }),
+      c("no", "No debt", "", { text: "Harsh respects that." }),
       later(),
     ],
   },
@@ -649,7 +649,7 @@ export const DECISIONS: Decision[] = [
     requires: { minDay: 12, metrics: { cash: { max: 500000 } } },
     choices: [
       c("take", "Take it (8% equity)", "Cash +₹10L, equity −8%", { text: "The money lands. Your slice of the pie shrinks.", effects: { cash: 1000000, reputation: 2 }, startup: { equitySoldDelta: 8 }, decision: "Raised a ₹10 lakh bridge round" }),
-      c("no", "Keep the equity", "", { text: "\"Bold,\" says Munim." }),
+      c("no", "Keep the equity", "", { text: "\"Bold,\" says Harsh." }),
       later(),
     ],
   },
@@ -666,7 +666,7 @@ export const DECISIONS: Decision[] = [
     ],
   },
 
-  // ───────────────────────────── Meera · People
+  // ───────────────────────────── Chinmayee · People
   {
     id: "me_policy",
     employeeId: "meera",
@@ -689,8 +689,8 @@ export const DECISIONS: Decision[] = [
     cooldownDays: 4,
     requires: { minDay: 3 },
     choices: [
-      c("yes", `Yes, my treat (${formatINR(12000)})`, "Morale +6", { text: "Biryani for everyone. Kodi has three plates.", effects: { morale: 6 } }, { cash: 12000 }),
-      c("no", "Not this week", "Morale −1", { text: "Meera orders herself a sad sandwich.", effects: { morale: -1 } }),
+      c("yes", `Yes, my treat (${formatINR(12000)})`, "Morale +6", { text: "Biryani for everyone. Arya has three plates.", effects: { morale: 6 } }, { cash: 12000 }),
+      c("no", "Not this week", "Morale −1", { text: "Chinmayee orders herself a sad sandwich.", effects: { morale: -1 } }),
     ],
   },
   {
@@ -705,19 +705,19 @@ export const DECISIONS: Decision[] = [
     choices: [
       c("dayoff", "Give everyone a day off", "Morale +12, MVP −5", { text: "A quiet office for a day. Everyone comes back human.", effects: { morale: 12 }, progress: { mvp: -5 }, relationships: { meera: 3 }, decision: "Gave the team a day off" }),
       c("bonus", `Spot bonuses (${formatINR(50000)})`, "Morale +10", { text: "Small envelopes, big smiles.", effects: { morale: 10 }, decision: "Paid spot bonuses" }, { cash: 50000 }),
-      c("push", "We push through", "Morale −6", { text: "Meera looks at you for a long time.", effects: { morale: -6 }, relationships: { meera: -5 } }),
+      c("push", "We push through", "Morale −6", { text: "Chinmayee looks at you for a long time.", effects: { morale: -6 }, relationships: { meera: -5 } }),
     ],
   },
   {
     id: "me_conflict",
     employeeId: "meera",
-    title: "Kodi and Pixel are fighting",
-    question: "Kodi and Pixel are arguing about the design again. It's getting loud.",
+    title: "Arya and Vishakha are fighting",
+    question: "Arya and Vishakha are arguing about the design again. It's getting loud.",
     requires: { minDay: 5 },
     choices: [
       c("mediate", "Sit them down together", "Morale +4 · 8 energy", { text: "An hour of talking. A handshake at the end.", effects: { morale: 4 }, relationships: { kodi: 2, pixel: 2 } }, { energy: 8 }),
-      c("kodi", "Side with Kodi", "Kodi happy, Pixel upset", { text: "Pixel goes very quiet.", relationships: { kodi: 5, pixel: -8 } }),
-      c("pixel", "Side with Pixel", "Pixel happy, Kodi upset", { text: "Kodi rewrites the CSS. Angrily.", relationships: { pixel: 5, kodi: -8 } }),
+      c("kodi", "Side with Arya", "Arya happy, Vishakha upset", { text: "Vishakha goes very quiet.", relationships: { kodi: 5, pixel: -8 } }),
+      c("pixel", "Side with Vishakha", "Vishakha happy, Arya upset", { text: "Arya rewrites the CSS. Angrily.", relationships: { pixel: 5, kodi: -8 } }),
       c("ignore", "They'll sort it out", "Morale −4", { text: "They don't.", effects: { morale: -4 } }),
     ],
   },
@@ -742,12 +742,12 @@ export const DECISIONS: Decision[] = [
     requires: { minDay: 15 },
     choices: [
       c("yes", `Book it (${formatINR(80000)})`, "Morale +15", { text: "Someone brings a guitar. Of course.", effects: { morale: 15, reputation: 1 }, decision: "Took the team on an offsite" }, { cash: 80000 }),
-      c("no", "Maybe next quarter", "Morale −2", { text: "Meera bookmarks the resort anyway.", effects: { morale: -2 } }),
+      c("no", "Maybe next quarter", "Morale −2", { text: "Chinmayee bookmarks the resort anyway.", effects: { morale: -2 } }),
       later(),
     ],
   },
 
-  // ───────────────────────────── Reva · Support & Office
+  // ───────────────────────────── Bhumika · Support & Office
   {
     id: "r_visitor",
     employeeId: "reva",
@@ -759,7 +759,7 @@ export const DECISIONS: Decision[] = [
     requires: { notFlags: ["launched"], missionActive: LEVEL_IDS[1] },
     choices: [
       c("chat", "Yes, bring them in", "Interviews +1", { text: "Twenty minutes, three pages of notes.", dynamic: "interview", count: { userTalks: 1 }, minutes: 30 }),
-      later("Reva takes their number. \"I'll call them back.\""),
+      later("Bhumika takes their number. \"I'll call them back.\""),
     ],
   },
   {
@@ -782,7 +782,7 @@ export const DECISIONS: Decision[] = [
     requires: { flags: ["launched"] },
     choices: [
       c("yes", "Yes, ₹6,000/month", "Burn +₹6k/month, reputation +2", { text: "Tickets get numbers, tags and answers.", startup: { extraBurnDelta: 6000 }, effects: { reputation: 2, quality: 2 }, relationships: { reva: 4 } }),
-      c("no", "The inbox is fine", "Reva's mood drops", { text: "Reva colour-codes her inbox by hand.", relationships: { reva: -4 } }),
+      c("no", "The inbox is fine", "Bhumika's mood drops", { text: "Bhumika colour-codes her inbox by hand.", relationships: { reva: -4 } }),
       later(),
     ],
   },
@@ -808,7 +808,7 @@ export const DECISIONS: Decision[] = [
     requires: { metrics: { customers: { min: 3 } } },
     choices: [
       c("yes", "Yes, ask them", "Reputation +4", { text: "Five-star reviews start appearing.", effects: { reputation: 4 } }),
-      c("referral", "Ask for referrals instead", "New users from friends", { text: "Reva emails your happiest customers.", dynamic: "referrals" }),
+      c("referral", "Ask for referrals instead", "New users from friends", { text: "Bhumika emails your happiest customers.", dynamic: "referrals" }),
       later(),
     ],
   },
@@ -820,7 +820,7 @@ export const DECISIONS: Decision[] = [
     requires: { flags: ["launched"], metrics: { users: { min: 20 } } },
     choices: [
       c("yes", "Yes, write them", "Quality +2, reputation +1", { text: "The ticket queue shrinks.", effects: { quality: 2, reputation: 1 }, relationships: { reva: 3 } }),
-      c("no", "Just answer tickets", "", { text: "Reva copies and pastes. A lot." }),
+      c("no", "Just answer tickets", "", { text: "Bhumika copies and pastes. A lot." }),
       later(),
     ],
   },

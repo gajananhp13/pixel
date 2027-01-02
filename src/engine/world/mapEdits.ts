@@ -54,7 +54,10 @@ export const tileKey = (x: number, y: number) => `${x},${y}`;
 // ---------------------------------------------------------------------------
 
 function apply() {
-  FURNITURE.splice(0, FURNITURE.length, ...clone(edits.furniture ?? DEFAULT_FURNITURE));
+  // saved layouts predate the east wing: add its pieces so the new rooms are never empty
+  const saved = edits.furniture?.filter((f) => !/^(cf|sc|gl|au|lg|cb)-/.test(f.id)) ?? null;
+  const merged = saved ? [...saved, ...DEFAULT_FURNITURE.filter((f) => /^(au|lg|cb)-/.test(f.id) && !saved.some((s) => s.id === f.id))] : DEFAULT_FURNITURE;
+  FURNITURE.splice(0, FURNITURE.length, ...clone(merged));
   for (const room of ROOMS) {
     const d = DEFAULT_ROOMS.find((r) => r.id === room.id)!;
     const o = edits.rooms[room.id];

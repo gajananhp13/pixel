@@ -1,8 +1,8 @@
 {
-  "name": "solo-founder-simulator",
+  "name": "gajanan-portfolio",
   "version": "0.1.0",
   "private": true,
-  "description": "Solo Founder Simulator: a pixel-art solo-founder survival game.",
+  "description": "Startup HQ: an interactive pixel-art startup office that doubles as Gajanan Patange's developer portfolio.",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

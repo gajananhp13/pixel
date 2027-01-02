@@ -704,7 +704,7 @@ function applyOutcome(
   if (trigger) next = raiseEvent(next, trigger);
   next = checkTimeEvents(next);
   if (next.minute >= HARD_STOP_MINUTE && !outcome.endDay && next.phase === "playing" && !next.pendingEvent) {
-    next = addLog(next, "The co-working space closes. Reva turns off the lights.", "warning");
+    next = addLog(next, "The co-working space closes. Bhumika turns off the lights.", "warning");
     next = endDay(next);
   }
 
@@ -814,7 +814,7 @@ export function endDay(s: GameState): GameState {
   for (const k of STAT_KEYS) statChanges[k] = next.stats[k] - start[k];
 
   let ending: DailySummary["ending"];
-  if (next.stats.cash <= 0) ending = { kind: "bankrupt", text: `Day ${next.day}: the bank balance hits ${formatINR(0)}. Munim closes the ledger gently. ${next.startup!.name} is out of runway.` };
+  if (next.stats.cash <= 0) ending = { kind: "bankrupt", text: `Day ${next.day}: the bank balance hits ${formatINR(0)}. Harsh closes the ledger gently. ${next.startup!.name} is out of runway.` };
   else if (exhaustedDays >= 3) ending = { kind: "burnout", text: "Three nights running on empty. You can't get out of bed. Burnout ends the campaign: the team needed a founder, not a martyr." };
   else if (next.day >= CAMPAIGN_DAYS) ending = { kind: "campaign", text: `You kept the company alive for all ${CAMPAIGN_DAYS} days. Time to see what you built.` };
 

@@ -39,7 +39,7 @@ export function IconButton({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean }) {
   return (
-    <button type="button" aria-label={label} title={label} className={cx("g-btn h-10 w-10 shrink-0", active ? "g-btn-gold" : "g-btn-stone", className)} {...rest}>
+    <button type="button" aria-label={label} title={label} className={cx("g-btn h-7 w-7 shrink-0 !rounded-md p-0", active ? "g-btn-gold" : "g-btn-stone", className)} {...rest}>
       {children}
     </button>
   );

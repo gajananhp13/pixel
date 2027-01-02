@@ -3,7 +3,7 @@
  * Wires the event pipeline once on the client:
  *   MockEventSource -> EventManager -> { store (feed, notifications), mapping -> PixelWorld }
  *
- * Solo Founder Simulator is frontend-only: every event is local and fictional.
+ * Gajanan Patange · Portfolio is frontend-only: the optional bot buzz is local and fictional (off by default).
  */
 import { eventManager } from "@/events/EventManager";
 import { mockEventSource } from "@/events/sources/MockEventSource";
@@ -14,8 +14,8 @@ import { devFor, devName, getSnapshots, getWorkspace, notifyWorkspaceChanged, re
 import { getWorldEngine } from "@/engine/worldRef";
 import { useApp } from "@/store/appStore";
 import { loadSettings, startSettingsSync } from "./settingsSync";
-import { hydrateGame } from "@/game/store";
-import { startDecisionWatcher } from "@/game/runtime";
+import { hydratePortfolio } from "@/portfolio/store";
+import { startPortfolioWatcher } from "@/portfolio/runtime";
 
 let booted = false;
 
@@ -93,8 +93,9 @@ export function bootstrapRuntime() {
   });
 
   replayController.onChange((s) => useApp.getState().setReplay(s));
-  hydrateGame();
-  startDecisionWatcher();
+  // Gajanan Patange · Portfolio: the founder game (src/game) stays in the codebase but is not started.
+  hydratePortfolio();
+  startPortfolioWatcher();
   void loadWorkspace();
 }
 
@@ -114,7 +115,9 @@ export async function loadWorkspace() {
   const { simulation, settings } = useApp.getState();
   mockEventSource.setBaseInterval(settings.intervalMs);
   mockEventSource.setSpeed(simulation.speed);
-  if (simulation.running) mockEventSource.start();
+  // Gajanan Patange · Portfolio never runs the fictional bot buzz: boards show real portfolio data only.
+  void simulation;
+  mockEventSource.stop();
   useApp.getState().setWorkspaceStatus("ready");
 }
 
@@ -140,7 +143,8 @@ export function seedWorldFromHistory() {
     }));
   engine.seedBoard(commits, activity);
   const issues = getSnapshots().flatMap((s) => s.issues.map((i) => ({ repoId: i.repoId, number: i.number, title: i.title })));
-  engine.seedIssues(issues);
+  // Gajanan Patange · Portfolio paints the roadmap board from portfolio data instead of mock issues
+  void issues;
   const lastCi = [...history].reverse().find((e) => e.type === "ci_failure" || e.type === "ci_success");
   if (lastCi) engine.props.server = { status: lastCi.type === "ci_failure" ? "failure" : "success", label: lastCi.title, since: -100 };
 }

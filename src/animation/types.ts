@@ -56,10 +56,14 @@ export type PoiId =
   | "receptionDesk"
   | "waitingArea"
   | "awardsShelf"
-  | "cafeCounter"
-  | "cafeTables";
+  | "auditoriumScreen"
+  | "auditoriumPosters"
+  | "resumeTable"
+  | "socialWall"
+  | "trophyCase"
+;
 
-export type RoomId = "review" | "devfloor" | "meeting" | "lounge" | "server" | "cafeteria" | "reception";
+export type RoomId = "review" | "devfloor" | "meeting" | "lounge" | "server" | "reception" | "auditorium";
 
 export type WorldTarget =
   | { kind: "poi"; id: PoiId; slot?: number }

@@ -1,3 +1,4 @@
+import { drawMeetingFloor, drawMeetingWall } from "../render/MeetingRoom";
 /**
  * WorldEngine — the PixelWorld runtime.
  *
@@ -5,6 +6,16 @@
  * TileMap, CharacterManager, AnimationManager, WorldProps and Effects. React
  * talks to it only through the public methods below.
  */
+import { resumeTableProps } from "@/engine/render/ResumeTable";
+import { workshopProps } from "@/engine/render/Workshop";
+import { cabinProps } from "@/engine/render/Cabin";
+import { drawGithubBoard } from "@/engine/render/GithubBoard";
+import { auditoriumProps, drawAuditoriumFloor, drawAuditoriumWall } from "@/engine/render/Auditorium";
+import { getOutObjects, subscribeOutdoor, moveOutObj, removeOutObj, flipOutObj, duplicateOutObj, undoOutdoor, canUndoOutdoor } from "../world/outdoorEdits";
+import { buildFacadeLayer, drawFacadeLive, FACADE_PAD, setFacadeDoorTarget } from "../render/Facade";
+import { drawInteriorNight } from "../render/InteriorNight";
+import { FOOT_BLOCKS, inBuilding } from "../world/footprint";
+import { buildOutdoorLayer, drawOutdoorLive, loadOutdoorSprites, outObjBounds, OUT_MX, OUT_MY } from "../render/Outdoor";
 import type { AnimationInstruction, EmoteIcon, PoiId, RoomId, Tone, WorldTarget } from "@/animation/types";
 import type { Developer } from "@/data/types";
 import { Assets } from "../assets/AssetLoader";
@@ -19,6 +30,8 @@ import {
   drawAlarmBeacon,
   drawBranchBoard,
   drawClock,
+  drawReceptionClock,
+  drawVisitorBoard,
   drawCodeScreen,
   drawIdleScreen,
   drawIssueBoard,
@@ -30,6 +43,8 @@ import {
 import { ANCHOR_X, ANCHOR_Y, SpriteFactory } from "../render/SpriteFactory";
 import { buildStaticLayer } from "../render/StaticLayer";
 import {
+  DOOR_FRAMES_H,
+  DOOR_FRAMES_V,
   POI_BY_ID,
   ROOMS,
   ROOM_BY_ID,
@@ -83,6 +98,7 @@ export interface WorldSettings {
   showRoomLabels: boolean;
   ambient: boolean;
   reduceMotion: boolean;
+  night: boolean;
 }
 
 export interface EngineCallbacks {
@@ -136,6 +152,19 @@ export class WorldEngine {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private staticLayer: HTMLCanvasElement | null = null;
+  /** Day [0] and night [1] paintings of the surroundings and the building, made when first shown. */
+  private outdoorLayers: [HTMLCanvasElement?, HTMLCanvasElement?] = [];
+  private facadeLayers: [HTMLCanvasElement?, HTMLCanvasElement?] = [];
+  private outdoorDirty = false;
+  /** 0 = day, 1 = night; eases between the two when the mode is switched. */
+  private nightT: number | null = null;
+  /** 1 = the player is inside the office, 0 = outside (the interior is hidden behind the facade). */
+  private insideT = 1;
+  private lastRenderAt = 0;
+  private doorOpen: Record<string, number> = {};
+  private outSel: string | null = null;
+  private outDrag: { id: string; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null = null;
+  private lastEditOutdoor = false;
   private furniture: PlacedFurniture[] = [];
   private raf = 0;
   private last = 0;
@@ -150,7 +179,7 @@ export class WorldEngine {
   private pointers = new Map<number, { x: number; y: number }>();
   private drag: { x: number; y: number; moved: boolean; pinch?: number } | null = null;
   private cleanup: (() => void)[] = [];
-  settings: WorldSettings = { showNames: true, showRoomLabels: true, ambient: true, reduceMotion: false };
+  settings: WorldSettings = { showNames: true, showRoomLabels: true, ambient: true, reduceMotion: false, night: false };
   private nextSmoke = 0;
   private nextDust = 0;
   private editor: EditorState = { active: false, tool: "select", sprite: null, floor: "floor.wood-light" };
@@ -182,8 +211,12 @@ export class WorldEngine {
     await this.assets.loadAll((d, t) => this.cb.onLoadProgress?.(d, t));
     if (this.destroyed) return;
     this.staticLayer = buildStaticLayer(this.assets);
+    this.outdoorLayer(this.settings.night);
+    // repaint the neighbourhood once the nature and vehicle sprites arrive
+    void loadOutdoorSprites().then(() => (this.outdoorDirty = true));
     this.placeFurniture();
     this.cleanup.push(subscribeMapEdits(() => this.rebuildLayout()));
+    this.cleanup.push(subscribeOutdoor(() => (this.outdoorDirty = true)));
     this.ready = true;
     this.cb.onReady?.();
   }
@@ -307,7 +340,7 @@ export class WorldEngine {
     this.camera.followId = id;
     if (id) {
       const c = this.characters.get(id);
-      if (c) this.camera.focus(c.x, c.y - 20, Math.max(this.camera.zoom, 1.8));
+      if (c) this.camera.focus(c.x, c.y - 20, this.camera.zoom);
     }
   }
 
@@ -412,6 +445,15 @@ export class WorldEngine {
     return items.find((f) => w.x >= f.hit.x0 && w.x <= f.hit.x1 && w.y >= f.hit.y0 && w.y <= f.hit.y1) ?? null;
   }
 
+  private pickOutdoor(sx: number, sy: number) {
+    const w = this.camera.screenToWorld(sx, sy);
+    const hits = getOutObjects().filter((o) => {
+      const b = outObjBounds(o);
+      return w.x >= b.x0 && w.x <= b.x1 && w.y >= b.y0 && w.y <= b.y1;
+    });
+    return hits.sort((a, b) => b.y - a.y)[0] ?? null;
+  }
+
   private tileAt(sx: number, sy: number) {
     const w = this.camera.screenToWorld(sx, sy);
     return { tx: Math.floor(w.x / T), ty: Math.floor(w.y / T), wx: w.x, wy: w.y };
@@ -443,7 +485,20 @@ export class WorldEngine {
   private editorDown(p: { x: number; y: number }): boolean {
     if (this.editor.tool === "select") {
       const f = this.pickFurniture(p.x, p.y);
-      if (!f) return false;
+      if (!f) {
+        const o = this.pickOutdoor(p.x, p.y);
+        if (!o) {
+          this.outSel = null;
+          return false;
+        }
+        const w0 = this.camera.screenToWorld(p.x, p.y);
+        this.outSel = o.id;
+        this.setEditSelection(null);
+        this.outDrag = { id: o.id, sx: w0.x, sy: w0.y, ox: o.x, oy: o.y, moved: false };
+        return true;
+      }
+      this.outSel = null;
+      this.lastEditOutdoor = false;
       const w = this.camera.screenToWorld(p.x, p.y);
       this.editDrag = { id: f.def.id, sx: w.x, sy: w.y, dx: 0, dy: 0 };
       this.setEditSelection({ kind: "furniture", id: f.def.id });
@@ -462,7 +517,17 @@ export class WorldEngine {
   private editorMove(p: { x: number; y: number }) {
     const t = this.tileAt(p.x, p.y);
     this.hoverTile = { tx: t.tx, ty: t.ty };
-    if (this.editDrag) {
+    if (this.outDrag) {
+      const d = this.outDrag;
+      const nx = Math.round((d.ox + (t.wx - d.sx) / T) * 4) / 4;
+      const ny = Math.round((d.oy + (t.wy - d.sy) / T) * 4) / 4;
+      const cur = getOutObjects().find((o) => o.id === d.id);
+      if (cur && (cur.x !== nx || cur.y !== ny)) {
+        moveOutObj(d.id, nx, ny, !d.moved);
+        d.moved = true;
+        this.lastEditOutdoor = true;
+      }
+    } else if (this.editDrag) {
       const d = this.editDrag;
       const dx = Math.round((t.wx - d.sx) / T);
       const dy = Math.round((t.wy - d.sy) / T);
@@ -505,6 +570,30 @@ export class WorldEngine {
       e.preventDefault();
       return true;
     }
+    if (this.outSel) {
+      if (k === "delete" || k === "backspace") {
+        removeOutObj(this.outSel);
+        this.outSel = null;
+        this.lastEditOutdoor = true;
+        e.preventDefault();
+        return true;
+      }
+      if (k === "r" && !mod) {
+        flipOutObj(this.outSel);
+        this.lastEditOutdoor = true;
+        return true;
+      }
+      if (k === "d" && !mod) {
+        this.outSel = duplicateOutObj(this.outSel);
+        this.lastEditOutdoor = true;
+        return true;
+      }
+    }
+    if (mod && k === "z" && !e.shiftKey && this.lastEditOutdoor && canUndoOutdoor()) {
+      undoOutdoor();
+      e.preventDefault();
+      return true;
+    }
     if ((k === "delete" || k === "backspace") && this.editSel?.kind === "furniture") {
       removeFurniture(this.editSel.id);
       this.setEditSelection(null);
@@ -516,6 +605,7 @@ export class WorldEngine {
       return true;
     }
     if (k === "escape") {
+      this.outSel = null;
       this.setEditSelection(null);
       return true;
     }
@@ -539,6 +629,17 @@ export class WorldEngine {
     ctx.stroke();
 
     // selection
+    if (this.outSel) {
+      const o = getOutObjects().find((i) => i.id === this.outSel);
+      if (o) {
+        const b = outObjBounds(o);
+        ctx.strokeStyle = "#34d399";
+        ctx.lineWidth = 2 / z;
+        ctx.setLineDash([5 / z, 3 / z]);
+        ctx.strokeRect(b.x0 - 2, b.y0 - 2, b.x1 - b.x0 + 4, b.y1 - b.y0 + 4);
+        ctx.setLineDash([]);
+      }
+    }
     if (this.editSel?.kind === "furniture") {
       const id = this.editSel.id;
       const f = this.furniture.find((i) => i.def.id === id);
@@ -665,7 +766,7 @@ export class WorldEngine {
         const pc = this.characters.get(controlled);
         if (pc && !this.settings.reduceMotion) this.fx.dust(pc.x - kx * 6, pc.y);
       }
-      if ((kx || ky) && (this.camera.followId !== controlled || this.camera.zoom < 1.2)) this.follow(controlled);
+      if ((kx || ky) && this.camera.followId !== controlled) this.follow(controlled);
     } else if (kx || ky) {
       const pan = 420 * dt;
       this.camera.pan(-kx * pan, -ky * pan);
@@ -698,6 +799,26 @@ export class WorldEngine {
   // rendering
   // =========================================================================
 
+  private outdoorLayer(night: boolean) {
+    return (this.outdoorLayers[night ? 1 : 0] ??= buildOutdoorLayer(night));
+  }
+
+  private facadeLayer(night: boolean) {
+    return (this.facadeLayers[night ? 1 : 0] ??= buildFacadeLayer(night));
+  }
+
+  /** Draw a painted layer, fading the night version in over the day version. */
+  private drawPainted(ctx: CanvasRenderingContext2D, layer: (night: boolean) => HTMLCanvasElement, x: number, y: number, n: number, alpha = 1) {
+    ctx.save();
+    // zoomed out, averaging pixels keeps thin lines from breaking up
+    ctx.imageSmoothingEnabled = this.camera.zoom * this.dpr < 1;
+    ctx.globalAlpha = alpha;
+    if (n < 1) ctx.drawImage(layer(false), x, y);
+    ctx.globalAlpha = alpha * n;
+    if (n > 0) ctx.drawImage(layer(true), x, y);
+    ctx.restore();
+  }
+
   private render() {
     const ctx = this.ctx;
     const canvas = this.canvas;
@@ -708,14 +829,14 @@ export class WorldEngine {
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#e6e0f4";
+    ctx.fillStyle = this.settings.night ? "#203b30" : "#79b54f";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     if (!this.ready || !this.staticLayer) {
       ctx.fillStyle = "#94a3b8";
       ctx.font = `600 ${14 * dpr}px ui-sans-serif, system-ui`;
       ctx.textAlign = "center";
-      ctx.fillText("Opening Founder HQ…", canvas.width / 2, canvas.height / 2);
+      ctx.fillText("Opening Gajanan's portfolio…", canvas.width / 2, canvas.height / 2);
       ctx.textAlign = "left";
       return;
     }
@@ -725,17 +846,63 @@ export class WorldEngine {
     const ty = Math.round(dpr * (cam.viewH / 2) - cam.y * s);
     ctx.setTransform(s, 0, 0, s, tx, ty);
 
-    // ---- static world
+    // ---- the neighbourhood outside, then the static world
+    const secs = performance.now() / 1000;
+    const rdt = Math.min(0.1, Math.max(0, secs - this.lastRenderAt));
+    this.lastRenderAt = secs;
+    const nightTarget = this.settings.night ? 1 : 0;
+    if (this.nightT === null || this.settings.reduceMotion) this.nightT = nightTarget;
+    else if (this.nightT < nightTarget) this.nightT = Math.min(1, this.nightT + rdt / 0.9);
+    else if (this.nightT > nightTarget) this.nightT = Math.max(0, this.nightT - rdt / 0.9);
+    const n = this.nightT;
+    if (this.outdoorDirty) {
+      this.outdoorDirty = false;
+      this.outdoorLayers = [];
+    }
+    this.drawPainted(ctx, (night) => this.outdoorLayer(night), -OUT_MX * T, -OUT_MY * T, n);
+    drawOutdoorLive(ctx, secs, n);
+    const player = this.characters.characters.find((c) => c.dev.isPlayer);
+    const target = player && !inBuilding(Math.floor(player.x / T), Math.floor((player.y - 4) / T)) ? 0 : 1;
+    this.insideT += (target - this.insideT) * Math.min(1, rdt * 7);
+    if (Math.abs(target - this.insideT) < 0.01) this.insideT = target;
+    const inside = this.insideT;
+    if (player) {
+      const dx = Math.abs(player.x - ((32 + 1.5) * T));
+      const dy = player.y - 40.5 * T;
+      setFacadeDoorTarget(dx < 2.6 * T && dy > -2.5 * T && dy < 3.5 * T ? 1 : 0);
+    }
+    // the outside world is dimmed while you are indoors (less so when it is dark already)
+    if (inside > 0.001) {
+      const big = 6000;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-big, -big, WORLD_W + 2 * big, WORLD_H + 2 * big);
+      for (const b of FOOT_BLOCKS) ctx.rect(b.x * T, b.y * T, b.w * T, b.h * T);
+      ctx.clip("evenodd");
+      ctx.fillStyle = `rgba(10,12,44,${(0.42 - 0.26 * n) * inside})`;
+      ctx.fillRect(-big, -big, WORLD_W + 2 * big, WORLD_H + 2 * big);
+      ctx.restore();
+    }
+    if (inside > 0.001) {
     ctx.drawImage(this.staticLayer, 0, 0);
+    drawMeetingFloor(ctx, secs);
+    drawAuditoriumFloor(ctx, secs);
 
     // ---- wall-mounted props
     for (const b of WALL_BOARDS) {
-      if (b.id === "branchBoard") drawBranchBoard(ctx, b, this.props, now);
+      if (b.id === "branchBoard") {
+        if (!drawGithubBoard(ctx, b, now)) drawBranchBoard(ctx, b, this.props, now);
+      }
       else if (b.id === "activityBoard") drawActivityBoard(ctx, b, this.props, now);
       else if (b.id === "issueBoard") drawIssueBoard(ctx, b, this.props, now);
       else if (b.id === "pipelineScreen") drawPipelineScreen(ctx, b, this.props, now);
     }
-    drawClock(ctx, 23 * T + 16, 2 * T + 6);
+    drawClock(ctx, 23 * T + 16, 2 * T + 6, 0.72);
+    drawReceptionClock(ctx, 38.3 * T, 29 * T + 8, 4.4 * T, 44);
+    drawVisitorBoard(ctx, 31.2 * T, 29 * T + 8, 4.6 * T, 44, now);
+    drawMeetingWall(ctx, secs);
+    this.drawSlidingDoors(ctx, rdt);
+    drawAuditoriumWall(ctx, secs);
     drawAlarmBeacon(ctx, 35 * T + 16, 15 * T + 12, this.props.server.status === "failure", now);
 
     // ---- floor-level highlights
@@ -760,6 +927,11 @@ export class WorldEngine {
       kind: "custom",
       draw: () => drawAiTerminal(ctx, 31 * T, 16 * T - 4, now, this.hover?.kind === "poi" && this.hover.id === "aiTerminal"),
     });
+    const hoverPoi = this.hover?.kind === "poi" ? this.hover.id : null;
+    for (const e of cabinProps(ctx, secs, hoverPoi)) list.push({ y: e.y, kind: "custom", draw: e.draw });
+    for (const e of workshopProps(ctx, secs, hoverPoi)) list.push({ y: e.y, kind: "custom", draw: e.draw });
+    for (const e of resumeTableProps(ctx, secs, hoverPoi)) list.push({ y: e.y, kind: "custom", draw: e.draw });
+    for (const e of auditoriumProps(ctx, secs, hoverPoi)) list.push({ y: e.y, kind: "custom", draw: e.draw });
     list.sort((a, b) => a.y - b.y);
     for (const d of list) {
       if (d.kind === "furniture") this.drawFurniture(ctx, d.f, now);
@@ -774,12 +946,74 @@ export class WorldEngine {
       ctx.fillStyle = `rgba(239,68,68,${0.1 + 0.08 * Math.sin(now * 8)})`;
       ctx.fillRect(r.x * T, r.y * T, r.w * T, r.h * T);
     }
+    drawInteriorNight(ctx, n * inside);
+
+    }
+
+    // ---- the building from outside: glass facade fades out as you step in
+    if (inside < 0.999) {
+      this.drawPainted(ctx, (night) => this.facadeLayer(night), -FACADE_PAD, -FACADE_PAD, n, 1 - inside);
+      drawFacadeLive(ctx, secs, 1 - inside, n);
+      if (inside <= 0.001 && player) this.drawCharacter(ctx, player, now);
+    }
 
     if (this.editor.active) this.drawEditorOverlay(ctx);
 
     // ---- screen-space overlays (crisp text)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawOverlays(ctx, now);
+  }
+
+  /** Glass sliding doors in every interior doorway: they part when someone walks up. */
+  private drawSlidingDoors(ctx: CanvasRenderingContext2D, dt: number) {
+    const doors = [
+      ...DOOR_FRAMES_V.map((d) => ({ key: `v${d.tx},${d.ty}`, x: d.tx * T, y: d.ty * T, w: T, h: 2 * T, vertical: true })),
+      ...DOOR_FRAMES_H.map((d) => ({ key: `h${d.tx},${d.ty}`, x: d.tx * T, y: d.ty * T + 4, w: 2 * T, h: d.h * T - 8, vertical: false })),
+    ];
+    for (const d of doors) {
+      const cx = d.x + d.w / 2;
+      const cy = d.y + d.h / 2;
+      let near = false;
+      for (const c of this.characters.characters) {
+        if (Math.abs(c.x - cx) < d.w / 2 + 40 && Math.abs(c.y - cy) < d.h / 2 + 40) {
+          near = true;
+          break;
+        }
+      }
+      const cur = this.doorOpen[d.key] ?? 0;
+      const open = cur + ((near ? 1 : 0) - cur) * Math.min(1, dt * 9);
+      this.doorOpen[d.key] = open;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(d.x, d.y, d.w, d.h);
+      ctx.clip();
+      for (const side of [0, 1]) {
+        let x: number, y: number, w: number, h: number;
+        if (d.vertical) {
+          w = T - 12;
+          h = d.h / 2;
+          x = d.x + 6;
+          y = side ? d.y + h + open * h : d.y - open * h;
+        } else {
+          w = d.w / 2;
+          h = d.h;
+          x = side ? d.x + w + open * w : d.x - open * w;
+          y = d.y;
+        }
+        const g = ctx.createLinearGradient(x, y, x + w, y + h);
+        g.addColorStop(0, "rgba(170,235,255,0.72)");
+        g.addColorStop(1, "rgba(80,150,215,0.72)");
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "#22d3ee";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        if (d.vertical) ctx.fillRect(x + 3, y + 5, 3, h - 10);
+        else ctx.fillRect(x + 5, y + 6, 3, h - 12);
+      }
+      ctx.restore();
+    }
   }
 
   private drawFurniture(ctx: CanvasRenderingContext2D, f: PlacedFurniture, now: number) {
@@ -982,6 +1216,7 @@ export class WorldEngine {
     // name tags
     const showNames = this.settings.showNames && cam.zoom >= 0.6;
     for (const c of this.characters.characters) {
+      if (this.insideT < 0.5 && !c.dev.isPlayer) continue;
       const headY = c.y - (c.isSeated ? 32 : 42) - c.jump;
       const p = cam.worldToScreen(c.x, headY);
       const selected = this.selection?.kind === "character" && this.selection.id === c.id;
@@ -1187,6 +1422,7 @@ export class WorldEngine {
 
   pick(sx: number, sy: number): WorldSelection {
     const w = this.camera.screenToWorld(sx, sy);
+    if (this.insideT < 0.5 && !this.editor.active) return null;
     // characters, front-most first
     const chars = [...this.characters.characters].sort((a, b) => b.y - a.y);
     for (const c of chars) {
@@ -1271,7 +1507,7 @@ export class WorldEngine {
           this.cb.onHover?.(null);
         }
         const tool = this.editor.tool;
-        canvas.style.cursor = tool === "select" ? (this.pickFurniture(p.x, p.y) ? "move" : "grab") : tool === "place" ? "copy" : "crosshair";
+        canvas.style.cursor = tool === "select" ? (this.pickFurniture(p.x, p.y) || this.pickOutdoor(p.x, p.y) ? "move" : "grab") : tool === "place" ? "copy" : "crosshair";
         return;
       }
       const h = this.pick(p.x, p.y);
@@ -1284,6 +1520,11 @@ export class WorldEngine {
     const onUp = (e: PointerEvent) => {
       const p = local(e);
       this.pointers.delete(e.pointerId);
+      if (this.outDrag) {
+        this.outDrag = null;
+        this.drag = null;
+        return;
+      }
       if (this.editDrag || this.painting) {
         this.editDrag = null;
         this.painting = false;
@@ -1337,6 +1578,8 @@ export class WorldEngine {
       } else if (k === "e" && this.characters.controlledId && !this.editor.active) {
         const near = this.characters.nearestInteractable(this.characters.controlledId);
         if (near) {
+          // turn to face what you use
+          this.characters.faceToward(this.characters.controlledId, near.kind === "poi" ? { kind: "poi", id: near.id } : { kind: "actor", actorId: near.id });
           this.selection = near;
           this.cb.onSelect?.(near);
         }
